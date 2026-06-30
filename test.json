@@ -1,0 +1,77 @@
+{
+  "id": "ffb72e0c-4025-4242-a043-a1cbe241162e",
+  "created_at": 1.782221391E9,
+  "error": null,
+  "incomplete_details": {
+    "reason": "max_output_tokens",
+    "valid": true,
+    "valid": true
+  },
+  "instructions": null,
+  "metadata": {},
+  "model": "gpt://b1gighd97s1jn9l44j90/aliceai-llm/latest",
+  "object": "response",
+  "output": [
+    {
+      "id": "77663198-643e-4994-8b0d-c7b877afba99",
+      "content": [
+        {
+          "annotations": [],
+          "text": " **Нейронные сети** (искусственные нейронные сети, ИНС) — это вычислительные системы, созданные по принципу работы биологических нейронных сетей — сетей нервных клеток живого организма. Они служат основой многих технологий машинного обучения и искусственного интеллекта.\n\n### Основные принципы работы\n\n1. **Структура, вдохновлённая биологией**. Нейронная сеть состоит из отдельных вычислительных элементов — *искусственных нейронов*, соединённых между собой. В живом мозге нейроны передают сигналы друг другу через синапсы; в искусственных сетях аналогичную роль играют связи с весовыми коэффициентами.\n\n2. целиком состоит из слоёв:\n    * **Входной слой** принимает данные (например, пиксели изображения, слова текста и т. д.).\n    * **Скрытые слои** (один или несколько) выполняют основную обработку: каждый нейрон в слое получает сигналы от предыдущего слоя, преобразует их и передаёт дальше.\n    * **Выходной слой** выдаёт итоговый результат (например, класс объекта, прогноз, перевод текста).\n\n3. **Веса и функции активации**:\n    * У каждой связи между нейронами есть **вес** — числовой коэффициент, который определяет, насколько сильно сигнал от одного нейрона влияет на другой.\n    * Каждый нейрон применяет к полученной сумме сигналов **функцию активации** — математическую операцию, которая решает, «сработает» ли нейрон и какой сигнал он передаст дальше. Примеры функций активации: сигмоида, ReLU",
+          "type": "output_text",
+          "logprobs": null,
+          "valid": true,
+          "valid": true
+        }
+      ],
+      "role": "assistant",
+      "status": "completed",
+      "type": "message",
+      "phase": null,
+      "valid": true,
+      "valid": true
+    }
+  ],
+  "parallel_tool_calls": false,
+  "temperature": 0.7,
+  "tool_choice": "auto",
+  "tools": [],
+  "top_p": 1.0,
+  "background": false,
+  "completed_at": null,
+  "conversation": null,
+  "max_output_tokens": 300,
+  "max_tool_calls": null,
+  "previous_response_id": null,
+  "prompt": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": null,
+  "reasoning": null,
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "incomplete",
+  "text": null,
+  "top_logprobs": null,
+  "truncation": null,
+  "usage": {
+    "input_tokens": 16,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "valid": true,
+      "valid": true,
+      "tool_tokens": 0
+    },
+    "output_tokens": 300,
+    "output_tokens_details": {
+      "reasoning_tokens": 0,
+      "valid": true,
+      "valid": true
+    },
+    "total_tokens": 316,
+    "valid": true,
+    "valid": true
+  },
+  "user": null,
+  "valid": true,
+  "valid": true
+}

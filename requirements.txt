@@ -1,0 +1,17 @@
+alembic
+python-dotenv
+fastapi
+dotenv
+pydantic
+requests
+uvicorn
+loguru
+gunicorn
+sqlalchemy
+websockets
+python-multipart
+markitdown[all]
+beautifulsoup4
+docx2python
+python-docx
+typing-extensions
