@@ -22,3 +22,6 @@ bcrypt
 argon2-cffi
 passlib
 psycopg2
+asyncpg
+fastapi-users
+fastapi_users_db_sqlalchemy

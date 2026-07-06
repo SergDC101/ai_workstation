@@ -1,36 +1,29 @@
-from pydantic import BaseModel, Field, validator
-from datetime import datetime
+from typing import Optional, Any
+from uuid import UUID
+
+from fastapi_users import schemas
+from pydantic import model_validator, ConfigDict, Field
 
 
-class UserCreate(BaseModel):
-    username: str = Field(..., min_length=3, max_length=50)
-    password: str = Field(..., min_length=6)
-
-    @validator('password')
-    def validate_password(cls, v):
-        if not any(c.isdigit() for c in v):
-            raise ValueError('Password must contain at least one digit')
-        if not any(c.isalpha() for c in v):
-            raise ValueError('Password must contain at least one letter')
-        return v
-
-
-class UserLogin(BaseModel):
-    username: str
-    password: str
-
-
-class UserResponse(BaseModel):
-    id: int
-    username: str
-    created_at: datetime
-    updated_at: datetime
+class UserRead(schemas.BaseUser[UUID]):
+    email: str
+    is_active: bool = True
+    is_superuser: bool = False
+    is_verified: bool = False
 
     class Config:
         from_attributes = True
+        json_encoders = {
+            UUID: str  # конвертировать UUID в строку при JSON сериализации
+        }
 
 
-class Token(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    expires_in: int
+
+class UserCreate(schemas.BaseUserCreate):
+    email: str
+    password: str
+    is_active: Optional[bool] = True
+    is_superuser: Optional[bool] = False
+    is_verified: Optional[bool] = False
+
+

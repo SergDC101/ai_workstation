@@ -11,6 +11,12 @@ import sys
 sys.path.append(os.path.join(sys.path[0], 'src'))
 
 from src.config import DB_PASS, DB_HOST, DB_PORT, DB_NAME, DB_USER
+import src.provider.models      # регистрирует provider, model, provider_model
+import src.agent.models         # регистрирует agent
+import src.source.models        # регистрирует source, document
+import src.permission.models    # регистрирует permission, source_permission
+import src.auth.models          # регистрирует user
+from src.database import metadata
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -32,7 +38,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-target_metadata = None
+target_metadata = metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
