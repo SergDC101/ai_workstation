@@ -1,0 +1,110 @@
+import requests
+import numpy as np
+from typing import List, Optional, Dict, Any
+
+from pydantic import BaseModel
+
+from src.api.llm.base import BaseLLMProvider, LLMResponse
+from src.config import YANDEX_API_KEY, YANDEX_PROJECT_ID, YANDEX_URL
+
+
+
+
+class YandexProvider(BaseLLMProvider):
+    """Класс для работы с Yandex LLM API"""
+
+    def __init__(self):
+        super().__init__("Yandex")
+        self.api_key = YANDEX_API_KEY
+        self.folder_id = YANDEX_PROJECT_ID
+        self.base_url = YANDEX_URL
+
+        self.generation_url = f"{self.base_url}/v1/responses"
+        self.embed_url = f"{self.base_url}:443/foundationModels/v1/textEmbedding"
+
+        # URI для эмбеддингов
+        self.doc_uri = f"emb://{self.folder_id}/text-embeddings-v2-doc/"
+
+    def generate(
+            self,
+            prompt: str,
+            model: str,
+            context: str = "",
+            system_prompt: str = "",
+            temperature: float = 0.3,
+            max_tokens: int = 500,
+            **kwargs
+    ) -> LLMResponse:
+        """Генерация ответа от LLM."""
+
+        full_prompt = self._build_prompt(prompt, context, system_prompt)
+
+        payload = {
+            "model": model,
+            "instructions": system_prompt,
+            "input": full_prompt,
+            "temperature": temperature,
+            "max_output_tokens": max_tokens,
+            **kwargs
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+            "OpenAI-Project": self.folder_id
+        }
+
+        response = requests.post(
+            self.generation_url,
+            json=payload,
+            headers=headers
+        )
+        response.raise_for_status()
+        data = response.json()
+
+        # Извлекаем текст ответа
+        answer_text = data.get("output", {})[0].get("content", {})[0].get("text", "")
+
+        return LLMResponse(
+            text=answer_text,
+            tokens_used=data.get("usage", {}).get("total_tokens", 0),
+            model=model,
+            raw_response=data
+        )
+
+    def get_embedding(
+            self,
+            text: str,
+            vector_size: int,
+            text_type: str = "doc",
+            model_uri: Optional[str] = None
+    ) -> List[float]:
+        """
+        Получение эмбеддинга для текста.
+        """
+
+        payload = {
+            "modelUri": model_uri,
+            "text": text,
+            "dim": vector_size
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+            "x-folder-id": self.folder_id
+        }
+
+        response = requests.post(
+            self.embed_url,
+            json=payload,
+            headers=headers
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        return data.get("embedding", [])
+
+
+
+
+

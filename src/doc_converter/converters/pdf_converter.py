@@ -1,12 +1,12 @@
 import io
 import pdfplumber
 from typing import List
-from src.converters.base import BaseConverter
-from src.schemas import ContentItem, SplitMode
+from src.doc_converter.converters.base import BaseConverter
+from src.doc_converter.schemas import SplitMode
 
 
 class PDFConverter(BaseConverter):
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         items = []
 
         with pdfplumber.open(io.BytesIO(file_content)) as pdf:
@@ -17,10 +17,7 @@ class PDFConverter(BaseConverter):
                     # Очищаем текст от \n
                     cleaned_text = self.clean_text(text)
 
-                    items.append(ContentItem(
-                        content=cleaned_text,
-                        metadata={"page": page_num, "total_pages": len(pdf.pages)}
-                    ))
+                    items.append(cleaned_text)
 
             elif self.split_mode == SplitMode.CHUNKS:
                 # Собираем весь текст
@@ -40,6 +37,6 @@ class PDFConverter(BaseConverter):
                     full_text += text + " "
 
                 cleaned_text = self.clean_text(full_text)
-                items = [ContentItem(content=cleaned_text, metadata={"total_pages": len(pdf.pages)})]
+                items = [cleaned_text]
 
         return items

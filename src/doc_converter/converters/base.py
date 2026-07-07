@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
 import re
-from src.schemas import ContentItem, SplitMode, ConversionRequest
+from src.doc_converter.schemas import ContentItem, SplitMode, ConversionRequest
 
 
 class BaseConverter(ABC):
@@ -14,7 +14,7 @@ class BaseConverter(ABC):
         self.chunk_overlap = request.chunk_overlap
 
     @abstractmethod
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         """Конвертирует файл в список частей Markdown"""
         pass
 
@@ -30,10 +30,10 @@ class BaseConverter(ABC):
         # Убираем пробелы в начале и конце
         return text.strip()
 
-    def split_by_chunks(self, text: str, metadata: Optional[dict] = None) -> List[ContentItem]:
+    def split_by_chunks(self, text: str, metadata: Optional[dict] = None) -> List[str]:
         """Разбивает текст на чанки с защитой от бесконечного цикла"""
         if self.split_mode != SplitMode.CHUNKS or not text:
-            return [ContentItem(content=text, metadata=metadata or {})]
+            return [text]
 
         chunk_size = self.chunk_size
         overlap = self.chunk_overlap
@@ -85,7 +85,7 @@ class BaseConverter(ABC):
                     "start_char": start,
                     "end_char": end
                 }
-                chunks.append(ContentItem(content=chunk_text, metadata=chunk_metadata))
+                chunks.append(chunk_text)
                 chunk_index += 1
 
             # Вычисляем следующую начальную позицию

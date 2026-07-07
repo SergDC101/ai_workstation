@@ -1,12 +1,12 @@
 from docx import Document
 import io
 from typing import List
-from src.converters.base import BaseConverter
-from src.schemas import ContentItem, SplitMode
+from src.doc_converter.converters.base import BaseConverter
+from src.doc_converter.schemas import SplitMode
 
 
 class DOCXConverter(BaseConverter):
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         doc = Document(io.BytesIO(file_content))
 
         if self.split_mode == SplitMode.HEADERS:
@@ -18,7 +18,7 @@ class DOCXConverter(BaseConverter):
             if self.split_mode == SplitMode.CHUNKS:
                 return self.split_by_chunks(cleaned_text)
             else:
-                return [ContentItem(content=cleaned_text)]
+                return [cleaned_text]
 
     def _extract_all_text(self, doc) -> str:
         """Извлекает весь текст из документа"""
@@ -29,7 +29,7 @@ class DOCXConverter(BaseConverter):
 
         return " ".join(paragraphs)
 
-    def _split_by_headers(self, doc) -> List[ContentItem]:
+    def _split_by_headers(self, doc) -> List[str]:
         """Разбивает документ по заголовкам"""
         items = []
         current_section = []
@@ -41,10 +41,7 @@ class DOCXConverter(BaseConverter):
                 # Сохраняем предыдущую секцию
                 if current_section:
                     section_text = self.clean_text(" ".join(current_section))
-                    items.append(ContentItem(
-                        content=section_text,
-                        metadata={"heading": current_heading, "level": current_level}
-                    ))
+                    items.append(section_text)
 
                 # Начинаем новую секцию
                 current_heading = paragraph.text
@@ -57,9 +54,6 @@ class DOCXConverter(BaseConverter):
         # Добавляем последнюю секцию
         if current_section:
             section_text = self.clean_text(" ".join(current_section))
-            items.append(ContentItem(
-                content=section_text,
-                metadata={"heading": current_heading, "level": current_level}
-            ))
+            items.append(section_text)
 
         return items

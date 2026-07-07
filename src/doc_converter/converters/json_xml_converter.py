@@ -1,12 +1,12 @@
 import json
 import xml.etree.ElementTree as ET
 from typing import List
-from src.converters.base import BaseConverter
-from src.schemas import ContentItem
+from src.doc_converter.converters.base import BaseConverter
+
 
 
 class JSONXMLConverter(BaseConverter):
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         content = file_content.decode('utf-8')
 
         if filename.endswith('.json'):
@@ -14,7 +14,7 @@ class JSONXMLConverter(BaseConverter):
         else:  # XML
             return self._convert_xml(content)
 
-    def _convert_json(self, content: str) -> List[ContentItem]:
+    def _convert_json(self, content: str) -> List[str]:
         try:
             data = json.loads(content)
 
@@ -25,12 +25,12 @@ class JSONXMLConverter(BaseConverter):
             if self.split_mode == 'chunks':
                 return self.split_by_chunks(cleaned_text, {"type": "json"})
             else:
-                return [ContentItem(content=cleaned_text, metadata={"type": "json"})]
+                return [cleaned_text]
 
         except json.JSONDecodeError as e:
-            return [ContentItem(content=f"Ошибка парсинга JSON: {str(e)}", metadata={"error": True})]
+            return [f"Ошибка парсинга JSON: {str(e)}"]
 
-    def _convert_xml(self, content: str) -> List[ContentItem]:
+    def _convert_xml(self, content: str) -> List[str]:
         try:
             # Парсим XML
             root = ET.fromstring(content)
@@ -42,10 +42,10 @@ class JSONXMLConverter(BaseConverter):
             if self.split_mode == 'chunks':
                 return self.split_by_chunks(cleaned_text, {"type": "xml"})
             else:
-                return [ContentItem(content=cleaned_text, metadata={"type": "xml"})]
+                return [cleaned_text]
 
         except ET.ParseError as e:
-            return [ContentItem(content=f"Ошибка парсинга XML: {str(e)}", metadata={"error": True})]
+            return [f"Ошибка парсинга XML: {str(e)}"]
 
     def _json_to_text(self, data, prefix="") -> str:
         """Конвертирует JSON в текст"""

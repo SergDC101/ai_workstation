@@ -1,11 +1,11 @@
-from src.converters.csv_converter import CSVConverter
-from src.converters.docx_converter import DOCXConverter
-from src.converters.excel_converter import ExcelConverter
-from src.converters.html_converter import HTMLConverter
-from src.converters.json_xml_converter import JSONXMLConverter
-from src.converters.pdf_converter import PDFConverter
-from src.converters.powerpoint_converter import PowerPointConverter
-from src.converters.text_converter import TextConverter
+from src.doc_converter.converters.csv_converter import CSVConverter
+from src.doc_converter.converters.docx_converter import DOCXConverter
+from src.doc_converter.converters.excel_converter import ExcelConverter
+from src.doc_converter.converters.html_converter import HTMLConverter
+from src.doc_converter.converters.json_xml_converter import JSONXMLConverter
+from src.doc_converter.converters.pdf_converter import PDFConverter
+from src.doc_converter.converters.powerpoint_converter import PowerPointConverter
+from src.doc_converter.converters.text_converter import TextConverter
 
 MIME_CONVERTERS = {
     # PDF

@@ -1,11 +1,12 @@
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile, File, Form
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_async_session
-from src.source.manager import create_new_source, get_sources_list
+from src.doc_converter.schemas import SplitMode
+from src.source.manager import create_new_source, get_sources_list, create_document
 from src.source.schemas import SourceResponse
 
 router = APIRouter(prefix="/source")
@@ -26,12 +27,18 @@ async def get_source(
 ) -> List[SourceResponse]:
     return await get_sources_list(session)
 
-@router.post("/")
-async def add_document(
 
+@router.post("/{source_id}/document")
+async def add_document_sync(
+        source_id: UUID,
+        file: UploadFile = File(..., description="Файл для конвертации"),
+        split_mode: SplitMode = Form(SplitMode.NONE, description="Режим разбиения текста"),
+        chunk_size: int = Form(1000, description="Размер чанка в символах (для режима chunks)", ge=100, le=10000),
+        chunk_overlap: int = Form(200, description="Перекрытие между чанками (для режима chunks)", ge=0, le=1000),
         session: AsyncSession = Depends(get_async_session)
 ):
-    pass
+    return await create_document(source_id, file, split_mode,
+                                 chunk_size, chunk_overlap, session)
 
 
 @router.get("/")

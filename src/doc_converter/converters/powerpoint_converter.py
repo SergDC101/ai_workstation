@@ -1,12 +1,11 @@
 from pptx import Presentation
 import io
 from typing import List
-from src.converters.base import BaseConverter
-from src.schemas import ContentItem
+from src.doc_converter.converters.base import BaseConverter
 
 
 class PowerPointConverter(BaseConverter):
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         prs = Presentation(io.BytesIO(file_content))
         items = []
 
@@ -25,10 +24,7 @@ class PowerPointConverter(BaseConverter):
             if slide_texts:
                 full_content = self.clean_text(" ".join(slide_texts))
 
-                items.append(ContentItem(
-                    content=full_content,
-                    metadata={"slide": slide_num, "total_slides": len(prs.slides)}
-                ))
+                items.append(full_content)
 
         # Объединяем если нужно
         if self.split_mode.value in ['none', 'chunks']:
@@ -38,6 +34,6 @@ class PowerPointConverter(BaseConverter):
             if self.split_mode == 'chunks':
                 return self.split_by_chunks(cleaned_combined, {"total_slides": len(prs.slides)})
             else:
-                return [ContentItem(content=cleaned_combined, metadata={"total_slides": len(prs.slides)})]
+                return [cleaned_combined]
 
         return items

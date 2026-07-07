@@ -15,7 +15,7 @@ class ConversionRequest(BaseModel):
 
 class ContentItem(BaseModel):
     content: str = Field(..., description="Содержимое в формате Markdown (очищенное от \\n)")
-    metadata: dict[str, Any] = Field(default_factory=dict, description="Метаданные части документа")
+    # metadata: dict[str, Any] = Field(default_factory=dict, description="Метаданные части документа")
 
 class ConversionResponse(BaseModel):
     content_preview: List[ContentItem] = Field(..., description="Массив с частями документа")

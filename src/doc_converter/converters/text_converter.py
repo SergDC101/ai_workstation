@@ -1,10 +1,10 @@
 from typing import List
-from src.converters.base import BaseConverter
-from src.schemas import ContentItem, SplitMode
+from src.doc_converter.converters.base import BaseConverter
+from src.doc_converter.schemas import SplitMode
 
 
 class TextConverter(BaseConverter):
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         # Пробуем разные кодировки
         encodings = ['utf-8', 'cp1251', 'latin-1']
         text = None
@@ -27,9 +27,9 @@ class TextConverter(BaseConverter):
         elif self.split_mode == SplitMode.CHUNKS:
             return self.split_by_chunks(cleaned_text)
         else:
-            return [ContentItem(content=cleaned_text)]
+            return [cleaned_text]
 
-    def _split_by_headers(self, text: str) -> List[ContentItem]:
+    def _split_by_headers(self, text: str) -> List[str]:
         """Разбиение по заголовкам для текстовых файлов"""
         # Простое разбиение по маркерам заголовков
         lines = text.split('. ')
@@ -39,18 +39,12 @@ class TextConverter(BaseConverter):
         for line in lines:
             if line.strip().startswith('#'):
                 if current_section:
-                    items.append(ContentItem(
-                        content=". ".join(current_section),
-                        metadata={"section": len(items)}
-                    ))
+                    items.append(". ".join(current_section))
                 current_section = [line]
             else:
                 current_section.append(line)
 
         if current_section:
-            items.append(ContentItem(
-                content=". ".join(current_section),
-                metadata={"section": len(items)}
-            ))
+            items.append(". ".join(current_section))
 
         return items

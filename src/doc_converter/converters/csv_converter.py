@@ -1,12 +1,11 @@
 import pandas as pd
 import io
 from typing import List
-from src.converters.base import BaseConverter
-from src.schemas import ContentItem
+from src.doc_converter.converters.base import BaseConverter
 
 
 class CSVConverter(BaseConverter):
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         # Пробуем разные кодировки
         encodings = ['utf-8', 'cp1251', 'latin-1']
         df = None
@@ -42,4 +41,4 @@ class CSVConverter(BaseConverter):
         if self.split_mode == 'chunks':
             return self.split_by_chunks(full_content, {"rows": len(df), "columns": len(df.columns)})
         else:
-            return [ContentItem(content=full_content, metadata={"rows": len(df), "columns": len(df.columns)})]
+            return [full_content]

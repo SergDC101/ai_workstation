@@ -1,12 +1,12 @@
 import pandas as pd
 import io
 from typing import List
-from src.converters.base import BaseConverter
-from src.schemas import ContentItem
+from src.doc_converter.converters.base import BaseConverter
+
 
 
 class ExcelConverter(BaseConverter):
-    async def convert(self, file_content: bytes, filename: str) -> List[ContentItem]:
+    async def convert(self, file_content: bytes, filename: str) -> List[str]:
         items = []
 
         # Определяем движок для чтения
@@ -29,10 +29,7 @@ class ExcelConverter(BaseConverter):
                 # Добавляем информацию о листе
                 full_content = f"Лист: {sheet_name}. {cleaned_text}"
 
-                items.append(ContentItem(
-                    content=full_content,
-                    metadata={"sheet": sheet_name, "rows": len(df), "columns": len(df.columns)}
-                ))
+                items.append(full_content)
 
         # Объединяем если нужно
         if self.split_mode.value in ['none', 'chunks']:
@@ -42,7 +39,7 @@ class ExcelConverter(BaseConverter):
             if self.split_mode == 'chunks':
                 return self.split_by_chunks(cleaned_combined, {"sheets": len(items)})
             else:
-                return [ContentItem(content=cleaned_combined, metadata={"sheets": len(items)})]
+                return [cleaned_combined]
 
         return items
 
