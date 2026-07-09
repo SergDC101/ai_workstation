@@ -8,7 +8,7 @@ from src.database import get_async_session
 from src.provider.manager import get_provider_list, get_available_models
 from src.provider.schemas import ProviderResponse, ModelsResponse
 
-router = APIRouter(prefix="/provider")
+router = APIRouter(prefix="/provider", tags=["Provider"])
 
 
 @router.get("/")

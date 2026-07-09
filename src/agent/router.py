@@ -7,7 +7,7 @@ from src.agent.manager import create_agent, get_agent_list
 from src.agent.schemas import CreateAgentRequest, AgentResponse
 from src.database import get_async_session
 
-router = APIRouter(prefix="/agent")
+router = APIRouter(prefix="/agent", tags=["Agents"])
 
 @router.post("/")
 async def add_agent(

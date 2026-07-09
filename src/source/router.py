@@ -9,8 +9,7 @@ from src.doc_converter.schemas import SplitMode
 from src.source.manager import create_new_source, get_sources_list, create_document
 from src.source.schemas import SourceResponse
 
-router = APIRouter(prefix="/source")
-
+router = APIRouter(prefix="/source", tags=["Source & Documents"])
 
 @router.post("/")
 async def create_source(
@@ -20,13 +19,11 @@ async def create_source(
 ):
     return await create_new_source(name, model_id, session)
 
-
 @router.get("/")
 async def get_source(
         session: AsyncSession = Depends(get_async_session)
 ) -> List[SourceResponse]:
     return await get_sources_list(session)
-
 
 @router.post("/{source_id}/document")
 async def add_document_sync(
@@ -57,7 +54,7 @@ async def get_document(
     pass
 
 
-@router.post("/document/vector/")
+@router.post("/document/vector/{document_id}")
 async def create_doc_vector(
         document_id: UUID,
         session: AsyncSession = Depends(get_async_session)

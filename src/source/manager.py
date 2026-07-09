@@ -5,6 +5,7 @@ from sqlalchemy import select, and_, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from src.api.llm.llm_service import LLMService
 from src.api.qdrant import QdrantManager
 from src.database import get_async_session
 from src.doc_converter.manager import file_split
@@ -103,7 +104,7 @@ async def create_document(source_id: UUID,
                           chunk_size: int,
                           chunk_overlap: int,
                           session: AsyncSession):
-    # texts = await file_split(file, split_mode, chunk_size, chunk_overlap)
+    texts = await file_split(file, split_mode, chunk_size, chunk_overlap)
     query = (
         select(
             source.c.uuid,
@@ -130,6 +131,10 @@ async def create_document(source_id: UUID,
     collection_name = row['name']
     provider_name = row['provider_name']
     model_name = row['model_name']
+
+    llm = LLMService()
+    vectors = llm.create_embeddings(texts, provider_name, model_name)
+    print(vectors)
 
 
 
