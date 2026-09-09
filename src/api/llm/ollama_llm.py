@@ -50,9 +50,9 @@ class OllamaProvider(BaseLLMProvider):
             raw_response=data
         )
 
-    def get_embedding(
+    def get_embeddings(
             self,
-            text: str,
+            texts: str,
             model: str,
             **kwargs
     ) -> List[float]:

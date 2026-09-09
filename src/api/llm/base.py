@@ -30,16 +30,16 @@ class BaseLLMProvider(ABC):
         """Генерация ответа от LLM."""
         pass
 
-    @abstractmethod
-    def get_embedding(
-            self,
-            text: str,
-            vector_size: int,
-            model: Optional[str] = None,
-            **kwargs
-    ) -> List[float]:
-        """Получение эмбеддинга для текста."""
-        pass
+    # @abstractmethod
+    # def get_embedding(
+    #         self,
+    #         text: str,
+    #         vector_size: int,
+    #         model: Optional[str] = None,
+    #         **kwargs
+    # ) -> List[float]:
+    #     """Получение эмбеддинга для текста."""
+    #     pass
 
     @abstractmethod
     def get_embeddings(

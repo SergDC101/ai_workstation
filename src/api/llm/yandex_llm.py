@@ -23,7 +23,7 @@ class YandexProvider(BaseLLMProvider):
         self.embed_url = f"{self.base_url}:443/foundationModels/v1/textEmbedding"
 
         # URI для эмбеддингов
-        self.doc_uri = f"emb://{self.folder_id}/text-embeddings-v2-doc/"
+        self.doc_uri = f"emb://{self.folder_id}/text-embeddings-v2-doc"
 
     def generate(
             self,
@@ -71,20 +71,20 @@ class YandexProvider(BaseLLMProvider):
             raw_response=data
         )
 
-    def get_embedding(
+    def get_embeddings(
             self,
-            text: str,
-            vector_size: int,
+            texts: str,
+            vector_size: int = 768,
             text_type: str = "doc",
-            model_uri: Optional[str] = None
+            model: Optional[str] = None
     ) -> List[float]:
         """
         Получение эмбеддинга для текста.
         """
 
         payload = {
-            "modelUri": model_uri,
-            "text": text,
+            "modelUri": self.doc_uri,
+            "text": texts,
             "dim": vector_size
         }
         headers = {
@@ -98,7 +98,6 @@ class YandexProvider(BaseLLMProvider):
             json=payload,
             headers=headers
         )
-
         response.raise_for_status()
         data = response.json()
 

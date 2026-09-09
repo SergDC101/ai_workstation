@@ -25,12 +25,16 @@ document = Table(
     'document', metadata,
     Column('uuid', UUID(as_uuid=True), primary_key=True, default=uuid.uuid4),
     Column('name', String(255), nullable=False),
-    Column('content', JSON, nullable=False),
+    Column('text', Text, nullable=False),
     Column('split_type', String(20), CheckConstraint("model_type IN ('none', 'page', 'headers', 'chunks')", name='ck_model_type'), nullable=False),
     Column('chunk_size', Integer, nullable=False),
     Column('chunk_overlap', Integer, nullable=False),
-    Column('source_id', UUID(as_uuid=True), ForeignKey('source.uuid', ondelete='CASCADE'), nullable=False),
+    Column('source_id', UUID(as_uuid=True), ForeignKey('source.uuid', ondelete='CASCADE'), nullable=True),
     Column('date_create', DateTime, default=datetime.utcnow),
     Column('date_update', DateTime, default=datetime.utcnow, onupdate=datetime.utcnow),
+    Column('group_id', UUID(as_uuid=True), nullable=True),
+    Column('page', Integer, nullable=True),
+    Column('total_pages', Integer, nullable=True),
+    Column('qdrant_uuid', UUID(as_uuid=True), nullable=True)
 )
 

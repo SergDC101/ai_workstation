@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 from fastapi import HTTPException
 from qdrant_client import QdrantClient
+from qdrant_client.http.models import Filter
+from qdrant_client.http.models import FieldCondition, MatchValue
 from qdrant_client.models import (
     Distance,
     VectorParams,
@@ -199,91 +201,29 @@ class QdrantManager:
         collections = self.client.get_collections()
         return [c.name for c in collections.collections]
 
+    def delete_vectors(
+            self,
+            collection_name:str,
+            group_id: str
+    ):
+        try:
+            # Создаем фильтр по group_id
+            filter_condition = Filter(
+                must=[
+                    FieldCondition(
+                        key="group_id",
+                        match=MatchValue(value=str(group_id))
+                    )
+                ]
+            )
 
-if __name__ == '__main__':
-    from src.api.llm.yandex_llm import YandexLLM
-
-    manager = QdrantManager()
-    llm = YandexLLM()
-
-    # manager.create_collection(
-    #     collection_name="documents_embed",
-    #     vector_size=256,
-    #     distance="cosine"
-    # )
-    #
-    # documents_01 = [
-    #     {
-    #         "text": "Python это язык программирования высокого уровня",
-    #         "document_name": "python_intro.pdf",
-    #         "group_id": "doc_001"
-    #     },
-    #     {
-    #         "text": "Основные типы данных в Python: int, str, list, dict",
-    #         "document_name": "python_intro.pdf",
-    #         "group_id": "doc_001"
-    #     },
-    #     {
-    #         "text": "Функции в Python определяются через def",
-    #         "document_name": "python_intro.pdf",
-    #         "group_id": "doc_001"
-    #     }
-    # ]
-    # documents_02 = [
-    #     {
-    #         "text": "Машинное обучение использует нейронные сети",
-    #         "document_name": "ml_basics.pdf",
-    #         "group_id": "doc_002"
-    #     },
-    #     {
-    #         "text": "Тензоры являются основой глубокого обучения",
-    #         "document_name": "ml_basics.pdf",
-    #         "group_id": "doc_002"
-    #     }
-    # ]
-    #
-    #
-    # texts_01 = [doc["text"] for doc in documents_01]
-    #
-    # vectors = llm.get_embeddings(texts_01)
-    # print(vectors)
-    #
-    # # Добавляем векторы одной операцией
-    # ids = manager.add_vectors(
-    #     collection_name="documents_embed",
-    #     vectors=vectors,
-    #     texts=texts_01,
-    #     document_name="python_intro.pdf",
-    #     group_ids="doc_001"
-    # )
-    #
-    # texts_02 = [doc["text"] for doc in documents_02]
-    #
-    # vectors = llm.get_embeddings(texts_02)
-    # print(vectors)
-    #
-    # # Добавляем векторы одной операцией
-    # ids = manager.add_vectors(
-    #     collection_name="documents_embed",
-    #     vectors=vectors,
-    #     texts=texts_02,
-    #     document_name="ml_basics.pdf",
-    #     group_ids="doc_002"
-    # )
-
-    query_text = "Как программировать на Python?"
-
-    # Получаем эмбеддинг запроса
-    query_vector = llm.get_embeddings([query_text])[0]
-
-    # Ищем по коллекции
-    results = manager.search_vectors(
-        collection_list=["documents_embed"],
-        query_vector=query_vector,
-        limit=3
-    )
-    print(results)
-
-
-
+            self.client.delete(
+                collection_name=collection_name,
+                points_selector=filter_condition
+            )
+        except Exception as q_error:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Ошибка при удалении из Qdrant: {str(q_error)}"
+            )
 
