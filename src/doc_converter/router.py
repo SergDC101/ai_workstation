@@ -11,7 +11,7 @@ from src.doc_converter.schemas import SplitMode, ConversionRequest, ConversionRe
 
 from src.doc_converter.manager import file_split
 
-router = APIRouter(prefix="/documents", tags=["document"])
+router = APIRouter(prefix="/documents", tags=["Edit Document"])
 
 
 @router.post("/check_split/")
@@ -21,4 +21,4 @@ async def check_file_split(
         chunk_size: int = Form(1000, description="Размер чанка в символах (для режима chunks)", ge=100, le=10000),
         chunk_overlap: int = Form(200, description="Перекрытие между чанками (для режима chunks)", ge=0, le=1000),
 ):
-    return file_split(file, split_mode, chunk_size, chunk_overlap)
+    return await file_split(file, split_mode, chunk_size, chunk_overlap)

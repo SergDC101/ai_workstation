@@ -7,6 +7,7 @@ from src.source.router import router as source_router
 from src.agent.router import router as agent_router
 from src.permission.router import router as permission_router
 from src.tasks.router import router as task_router
+from src.doc_converter.router import router as document_router
 
 app = FastAPI()
 
@@ -18,7 +19,8 @@ all_routers = [
     source_router,
     agent_router,
     permission_router,
-    task_router
+    task_router,
+    document_router
 ]
 
 for router in all_routers:
