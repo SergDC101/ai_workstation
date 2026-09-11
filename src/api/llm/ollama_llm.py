@@ -19,6 +19,7 @@ class OllamaProvider(BaseLLMProvider):
             self,
             prompt: str,
             model: str,
+            history: str,
             context: str = "",
             system_prompt: str = "",
             temperature: float = 0.3,
@@ -26,7 +27,7 @@ class OllamaProvider(BaseLLMProvider):
             **kwargs
     ) -> LLMResponse:
         """Генерация ответа от Ollama"""
-        full_prompt = self._build_prompt(prompt, context, system_prompt)
+        full_prompt = self._build_prompt(prompt, history, context, system_prompt)
 
         payload = {
             "model": model,

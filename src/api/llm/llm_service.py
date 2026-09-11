@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Dict
 
 from src.api.llm.base import LLMResponse
 from src.api.llm.factory import LLMProviderFactory
@@ -12,6 +12,7 @@ class LLMService:
             prompt: str,
             provider_name: str,
             model: str,
+            history: List[Dict[str, str]] = None,
             context: str = "",
             system_prompt: str = "",
             temperature: float = 0.3,
@@ -23,6 +24,7 @@ class LLMService:
         return provider.generate(
             prompt=prompt,
             model=model,
+            history=history,
             context=context,
             system_prompt=system_prompt,
             temperature=temperature,

@@ -16,11 +16,11 @@ permission = Table(
     Column('date_update', DateTime, default=datetime.utcnow, onupdate=datetime.utcnow),
 )
 
-source_permission = Table(
-    'source_permission', metadata,
+source_agent = Table(
+    'source_agent', metadata,
     Column('id', Integer, primary_key=True, autoincrement=True),
     Column('source_id', UUID(as_uuid=True), ForeignKey('source.uuid', ondelete='CASCADE'), nullable=False),
-    Column('permission_id', UUID(as_uuid=True), ForeignKey('permission.uuid', ondelete='CASCADE'), nullable=False),
+    Column('agent_id', UUID(as_uuid=True), ForeignKey('agent.uuid', ondelete='CASCADE'), nullable=False),
     Column('date_create', DateTime, default=datetime.utcnow),
-    UniqueConstraint('source_id', 'permission_id', name='uq_source_permission'),
+    UniqueConstraint('source_id', 'agent_id', name='uq_source_agent'),
 )

@@ -1,13 +1,21 @@
+from typing import List, Any, Dict, Optional
+
 from fastapi import HTTPException
-from sqlalchemy import select, and_, insert
+from sqlalchemy import select, and_, insert, UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.agent.models import agent
 from src.agent.schemas import CreateAgentRequest, AgentResponse
+from src.api.llm.llm_service import LLMService
+from src.api.qdrant import QdrantManager
+from src.permission.models import source_agent, permission
 from src.provider.models import provider_model, provider, model
-from src.source.schemas import CreateSourceResponse
+from src.source.manager import search_relevant_docs_vector
+from src.source.models import source
 
+llm = LLMService()
+manager = QdrantManager()
 
 async def create_agent(
         agent_data: CreateAgentRequest,
@@ -94,3 +102,107 @@ async def get_agent_list(
     ]
 
     return agents
+
+
+async def add_sources_to_agent(
+        source_ids: List[UUID],
+        agent_id: UUID,
+        session: AsyncSession
+):
+    """
+    Добавление списка источников к агенту
+    """
+    # Проверяем, что список не пустой
+    if not source_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "status": "error",
+                "message": "Список источников не может быть пустым"
+            }
+        )
+
+    # Проверяем существование всех источников
+    sources_check = await session.execute(
+        select(source.c.uuid).where(source.c.uuid.in_(source_ids))
+    )
+    existing_sources = {row[0] for row in sources_check.all()}
+
+    missing_sources = set(source_ids) - existing_sources
+    if missing_sources:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": f"Источники не найдены: {list(missing_sources)}"
+            }
+        )
+
+    # Проверяем существование агента
+    agent_check = await session.execute(
+        select(agent.c.uuid).where(agent.c.uuid == agent_id)
+    )
+    if not agent_check.first():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": f"Агент с UUID {agent_id} не найден"
+            }
+        )
+
+    # Проверяем, какие источники уже добавлены к агенту
+    existing_links = await session.execute(
+        select(source_agent.c.source_id).where(
+            and_(
+                source_agent.c.agent_id == agent_id,
+                source_agent.c.source_id.in_(source_ids)
+            )
+        )
+    )
+    already_linked = {row[0] for row in existing_links.all()}
+
+    # Фильтруем только новые источники (которых еще нет)
+    new_source_ids = [sid for sid in source_ids if sid not in already_linked]
+
+    if not new_source_ids:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "status": "error",
+                "message": "Все указанные источники уже добавлены к агенту",
+                "already_linked": [str(sid) for sid in already_linked]
+            }
+        )
+
+    try:
+        # Формируем данные для массовой вставки
+        insert_data = [
+            {"source_id": sid, "agent_id": agent_id}
+            for sid in new_source_ids
+        ]
+
+        stmt = insert(source_agent).values(insert_data)
+        await session.execute(stmt)
+        await session.commit()
+
+        return {
+            "status": "success",
+            "message": f"Успешно добавлено {len(new_source_ids)} источников к агенту",
+            "agent_id": agent_id,
+            "added_count": len(new_source_ids),
+            "added_sources": [str(sid) for sid in new_source_ids],
+            "already_linked": [str(sid) for sid in already_linked],
+            "skipped_count": len(already_linked)
+        }
+
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "status": "error",
+                "message": f"Ошибка при добавлении источников: {str(e)}"
+            }
+        )
+

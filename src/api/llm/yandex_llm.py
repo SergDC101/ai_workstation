@@ -29,6 +29,7 @@ class YandexProvider(BaseLLMProvider):
             self,
             prompt: str,
             model: str,
+            history: List[Dict[str, str]] = None,
             context: str = "",
             system_prompt: str = "",
             temperature: float = 0.3,
@@ -37,27 +38,29 @@ class YandexProvider(BaseLLMProvider):
     ) -> LLMResponse:
         """Генерация ответа от LLM."""
 
-        full_prompt = self._build_prompt(prompt, context, system_prompt)
+        full_prompt = self._build_prompt(system_prompt, context)
 
         payload = {
-            "model": model,
-            "instructions": system_prompt,
-            "input": full_prompt,
+            "model": f"gpt://{self.folder_id}/{model}/latest",
+            "instructions": full_prompt,
+            "input": history,
             "temperature": temperature,
             "max_output_tokens": max_tokens,
             **kwargs
         }
+
         headers = {
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.api_key}",
+            "Authorization": f"Api-Key {self.api_key}",
             "OpenAI-Project": self.folder_id
         }
-
+        print(payload)
         response = requests.post(
             self.generation_url,
             json=payload,
             headers=headers
         )
+        print(response.text)
         response.raise_for_status()
         data = response.json()
 

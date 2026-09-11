@@ -21,6 +21,7 @@ class BaseLLMProvider(ABC):
             self,
             prompt: str,
             model: str,
+            history:List[Dict[str, str]] = None,
             context: str = "",
             system_prompt: str = "",
             temperature: float = 0.3,
@@ -54,20 +55,16 @@ class BaseLLMProvider(ABC):
 
     def _build_prompt(
             self,
-            prompt: str,
+            system_prompt: str = "",
             context: str = "",
-            system_prompt: str = ""
     ) -> str:
         """Формирует полный промпт с контекстом и системным промптом"""
         parts = []
         if system_prompt:
-            parts.append(f"System: {system_prompt}")
+            parts.append(f"Системный промпт: {system_prompt}")
 
         if context:
-            parts.append(f"Context: {context}")
-
-        parts.append(f"Question: {prompt}")
-        parts.append("Answer:")
+            parts.append(f"Документы: {context}")
 
         return "\n\n".join(parts)
 

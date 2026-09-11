@@ -1,6 +1,7 @@
+from typing import Optional, Dict, Any
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class CreateAgentRequest(BaseModel):
@@ -19,3 +20,4 @@ class AgentResponse(BaseModel):
     system_prompt: str
     max_tokens: int
     temperature: float
+

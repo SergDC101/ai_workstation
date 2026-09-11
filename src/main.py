@@ -5,6 +5,8 @@ from src.auth.router import router as auth_router
 from src.provider.router import router as provider_router
 from src.source.router import router as source_router
 from src.agent.router import router as agent_router
+from src.permission.router import router as permission_router
+from src.tasks.router import router as task_router
 
 app = FastAPI()
 
@@ -14,7 +16,9 @@ all_routers = [
     auth_router,
     provider_router,
     source_router,
-    agent_router
+    agent_router,
+    permission_router,
+    task_router
 ]
 
 for router in all_routers:
