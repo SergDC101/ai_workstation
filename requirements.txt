@@ -1,4 +1,5 @@
 alembic
+aio-pika
 python-dotenv
 fastapi
 dotenv
