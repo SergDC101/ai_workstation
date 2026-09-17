@@ -17,7 +17,7 @@ rabbitmq = RabbitMQManager(prefetch_count=10,
 @router.post("/answer")
 async def generate_answer(
         request: GenerateAnswerRequest,
-        session: AsyncSession = Depends(get_async_session),
+
 ):
     """Отправка вопроса — ответ придёт асинхронно через polling"""
     await rabbitmq.publish(
@@ -26,9 +26,4 @@ async def generate_answer(
         correlation_id=str(uuid.uuid4()),
         reply_to=QueueName.AI_TO_CLIENT.value,
     )
-    return {"status": "queued"}
-    # return await process_client_question(external_token=request.external_token,
-    #                                      question=request.question,
-    #                                      session=session,
-    #                                      data=request.data,
-    #                                      history=request.history)
+    return {"status": "processing"}

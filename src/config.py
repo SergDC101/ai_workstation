@@ -53,13 +53,5 @@ QUEUE_CONFIG = {
             "x-dead-letter-routing-key": "ai_to_client_dead",
         }
     },
-    QueueName.DOCUMENT_PROCESSING: {
-        "durable": True,
-        "arguments": {
-            "x-message-ttl": 86400000,     # 24 часа
-            "x-max-length": 10000,
-            "x-dead-letter-exchange": "dlx",
-            "x-dead-letter-routing-key": "document_processing_dead",
-        }
-    },
+
 }

@@ -8,6 +8,7 @@ from starlette import status
 from src.agent.models import agent
 from src.api.llm.llm_service import LLMService
 from src.api.qdrant import QdrantManager
+from src.database import get_async_session, async_session_maker
 from src.permission.models import source_agent, permission
 from src.provider.models import provider_model, provider, model
 from src.source.manager import search_relevant_docs_vector
@@ -15,34 +16,14 @@ from src.source.models import source
 
 llm = LLMService()
 manager = QdrantManager()
-
+session = async_session_maker()
 
 async def process_client_question(
     external_token: UUID,
     question: str,
-    session: AsyncSession,
     data: Optional[Dict[str, Any]] = None,
     history: List[Dict[str, str]] = None
 ):
-    # 1. Валидация входных данных
-    if not external_token:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "status": "error",
-                "message": "external_token не может быть пустым"
-            }
-        )
-
-    if not question:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "status": "error",
-                "message": "Вопрос не может быть пустым"
-            }
-        )
-
     external_token = str(external_token)
     # 2. Получаем полную информацию об агенте, провайдере и модели
     stmt = (
@@ -105,13 +86,12 @@ async def process_client_question(
         'provider_name': row.provider_name,
     }
     if not agent_data:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={
-                "status": "error",
-                "message": "Неверный или неактивный токен"
-            }
-        )
+        return {
+            "status": "error",
+            "answer": "Неверный или неактивный токен",
+            "data": data
+        }
+
 
     # 3. Получаем список источников (названий коллекций) агента
     stmt = (
