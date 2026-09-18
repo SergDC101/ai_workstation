@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends
 from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agent.manager import create_agent, get_agent_list, add_sources_to_agent
-from src.agent.schemas import CreateAgentRequest, AgentResponse
+from src.agent.manager import create_agent, get_agent_list, add_sources_to_agent, update_agent, delete_agent, \
+    get_agent_info
+from src.agent.schemas import CreateAgentRequest, AgentResponse, UpdateAgentRequest, AgentResponseList
 from src.database import get_async_session
 
 router = APIRouter(prefix="/agent", tags=["Agents"])
@@ -18,12 +19,35 @@ async def add_agent(
 ):
     return await create_agent(agent, session)
 
+@router.get("/{agent_uuid}")
+async def get_agent(
+        agent_uuid: UUID,
+        session: AsyncSession = Depends(get_async_session)
+) -> AgentResponse:
+    return await get_agent_info(agent_uuid, session)
+
+@router.patch("/{agent_uuid}")
+async def update_agent_endpoint(
+    agent_uuid: UUID,
+    agent_data: UpdateAgentRequest,
+    session: AsyncSession = Depends(get_async_session)
+):
+    return await update_agent(agent_uuid, agent_data, session)
+
+
+@router.delete("/{agent_uuid}")
+async def delete_agent_endpoint(
+    agent_uuid: UUID,
+    session: AsyncSession = Depends(get_async_session)
+):
+    return await delete_agent(agent_uuid, session)
 
 @router.get("/")
 async def get_agents(
         session: AsyncSession = Depends(get_async_session)
-) -> List[AgentResponse]:
+) -> List[AgentResponseList]:
     return await get_agent_list(session)
+
 
 
 @router.post("/source/")

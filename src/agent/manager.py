@@ -1,12 +1,12 @@
 from typing import List, Any, Dict, Optional
 
 from fastapi import HTTPException
-from sqlalchemy import select, and_, insert, UUID
+from sqlalchemy import select, and_, insert, UUID, delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.agent.models import agent
-from src.agent.schemas import CreateAgentRequest, AgentResponse
+from src.agent.schemas import CreateAgentRequest, AgentResponse, UpdateAgentRequest, AgentResponseList
 from src.api.llm.llm_service import LLMService
 from src.api.qdrant import QdrantManager
 from src.permission.models import source_agent, permission
@@ -70,6 +70,175 @@ async def create_agent(
             detail=f"Ошибка при создании источника: {str(e)}"
         )
 
+async def update_agent(
+    agent_uuid: UUID,
+    agent_data: UpdateAgentRequest,
+    session: AsyncSession
+):
+    """Обновление агента. Провайдера менять нельзя, модель — можно в рамках того же провайдера."""
+
+    # 1. Проверяем, что агент существует, и получаем его текущего провайдера
+    check_query = select(agent).where(agent.c.uuid == agent_uuid)
+    check_result = await session.execute(check_query)
+    existing_agent = check_result.first()
+
+    if not existing_agent:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": "Агент не найден"
+            }
+        )
+
+    current_provider_id = existing_agent.provider_id
+
+    # 2. Собираем поля для обновления
+    update_data = agent_data.model_dump(exclude_unset=True)
+
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "status": "error",
+                "message": "Нет данных для обновления"
+            }
+        )
+
+    # 3. Если меняется модель — проверяем, что она chat-типа и принадлежит ТОМУ ЖЕ провайдеру
+    if "model_id" in update_data:
+        new_model_id = update_data.pop("model_id")
+
+        model_query = select(provider_model).where(
+            and_(
+                provider_model.c.model_id == new_model_id,
+                provider_model.c.model_type == "chat",
+                provider_model.c.provider_id == current_provider_id  # ✅ Тот же провайдер
+            )
+        )
+        model_result = await session.execute(model_query)
+        new_provider_model = model_result.first()
+
+        if not new_provider_model:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "status": "error",
+                    "message": "Модель не найдена у текущего провайдера агента"
+                }
+            )
+
+        update_data["provider_model_id"] = new_provider_model.id
+        # provider_id НЕ трогаем — он остаётся прежним
+
+    # 4. Обновляем
+    try:
+        stmt = (
+            update(agent)
+            .where(agent.c.uuid == agent_uuid)
+            .values(**update_data)
+            .returning(agent)
+        )
+
+        result = await session.execute(stmt)
+        await session.commit()
+
+        db_result = result.first()
+
+        return {
+            "status": "success",
+            "message": "Агент успешно обновлён",
+            "uuid": db_result.uuid
+        }
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Ошибка при обновлении агента: {str(e)}"
+        )
+
+
+async def delete_agent(
+    agent_uuid: UUID,
+    session: AsyncSession
+):
+    """Удаление агента."""
+
+    check_query = select(agent).where(agent.c.uuid == agent_uuid)
+    check_result = await session.execute(check_query)
+    existing_agent = check_result.first()
+
+    if not existing_agent:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": "Агент не найден"
+            }
+        )
+
+    try:
+        stmt = delete(agent).where(agent.c.uuid == agent_uuid)
+        await session.execute(stmt)
+        await session.commit()
+
+        return {
+            "status": "success",
+            "message": "Агент успешно удалён",
+            "uuid": agent_uuid
+        }
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Ошибка при удалении агента: {str(e)}"
+        )
+
+async def get_agent_info(
+    agent_uuid: UUID,
+    session: AsyncSession
+):
+    query = (
+        select(
+            agent.c.uuid,
+            agent.c.name,
+            agent.c.system_prompt,
+            agent.c.max_tokens,
+            agent.c.temperature,
+            provider.c.name.label('provider_name'),
+            model.c.name.label('model_name'),
+        )
+        .select_from(
+            agent
+            .join(provider, agent.c.provider_id == provider.c.uuid)
+            .join(provider_model, agent.c.provider_model_id == provider_model.c.id)
+            .join(model, provider_model.c.model_id == model.c.uuid)
+        )
+        .where(agent.c.uuid == agent_uuid)
+    )
+
+    result = await session.execute(query)
+    row = result.first()
+
+    if not row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": "Агент не найден"
+            }
+        )
+
+    return AgentResponse(
+        uuid=row.uuid,
+        name=row.name,
+        provider=row.provider_name,
+        model=row.model_name,
+        system_prompt=row.system_prompt,
+        max_tokens=row.max_tokens,
+        temperature=row.temperature
+    )
+
 async def get_agent_list(
     session: AsyncSession
 ):
@@ -79,9 +248,6 @@ async def get_agent_list(
             agent.c.name,
             provider.c.name.label('provider_name'),
             model.c.name.label('model_name'),
-            agent.c.system_prompt,
-            agent.c.max_tokens,
-            agent.c.temperature
         )
         .select_from(
             agent
@@ -95,9 +261,8 @@ async def get_agent_list(
     rows = check_result.all()
 
     agents = [
-        AgentResponse(uuid=row.uuid, name=row.name, provider=row.provider_name,
-                      model=row.model_name, system_prompt=row.system_prompt,
-                      max_tokens=row.max_tokens, temperature=row.temperature)
+        AgentResponseList(uuid=row.uuid, name=row.name, provider=row.provider_name,
+                      model=row.model_name)
         for row in rows
     ]
 

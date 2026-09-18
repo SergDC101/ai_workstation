@@ -8,17 +8,16 @@ from src.database import get_async_session
 from src.doc_converter.schemas import SplitMode
 from src.source.manager import create_new_source, get_sources_list, create_document, get_unique_groups_by_source, \
     get_document_info_by_group, delete_source_by_id, delete_documents_by_group, search_relevant_docs_vector
-from src.source.schemas import SourceResponse
+from src.source.schemas import SourceResponse, CreateSourceRequest
 
 router = APIRouter(prefix="/source", tags=["Source & Documents"])
 
 @router.post("/")
 async def create_source(
-        name: str,
-        model_id: UUID,
+        request: CreateSourceRequest,
         session: AsyncSession = Depends(get_async_session)
 ):
-    return await create_new_source(name, model_id, session)
+    return await create_new_source(request.name, request.model_id, session)
 
 @router.get("/", description="Получить список источников")
 async def get_source(

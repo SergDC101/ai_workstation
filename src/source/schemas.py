@@ -4,6 +4,9 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
+class CreateSourceRequest(BaseModel):
+    name: str
+    model_id: UUID
 
 class CreateSourceResponse(BaseModel):
     status: str

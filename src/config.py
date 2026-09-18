@@ -31,7 +31,6 @@ class QueueName(str, Enum):
     """Зарегламентированные названия очередей"""
     CLIENT_TO_AI = "client_to_ai"      # сообщения от клиента к ИИ
     AI_TO_CLIENT = "ai_to_client"      # ответы от ИИ к клиенту
-    DOCUMENT_PROCESSING = "document_processing"  # обработка документов
 
 # Настройки очередей
 QUEUE_CONFIG = {

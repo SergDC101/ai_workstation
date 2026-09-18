@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI
 import uvicorn
+from starlette.middleware.cors import CORSMiddleware
 
 from src.api.rabbitmq import RabbitMQManager
 from src.auth.router import router as auth_router
@@ -35,6 +36,19 @@ all_routers = [
 
 for router in all_routers:
     app.include_router(router)
+
+origins = [
+    "http://localhost:5173",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS", "DELETE", "PATCH", "PUT"],
+    allow_headers=["Content-Type", "Set-Cookie", "Access-Control-Allow-Headers", "Access-Control-Allow-Origin",
+                   "Authorization"],
+)
 
 if __name__ == '__main__':
     uvicorn.run("main:app", host="0.0.0.0", port=8064, reload=True)

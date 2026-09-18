@@ -12,6 +12,20 @@ class CreateAgentRequest(BaseModel):
     max_tokens: int
     temperature: float
 
+class UpdateAgentRequest(BaseModel):
+    name: Optional[str] = None
+    model_id: Optional[UUID] = None
+    system_prompt: Optional[str] = None
+    max_tokens: Optional[int] = None
+    temperature: Optional[float] = None
+
+class AgentResponseList(BaseModel):
+    uuid: UUID
+    name: str
+    provider: str
+    model: str
+
+
 class AgentResponse(BaseModel):
     uuid: UUID
     name: str
