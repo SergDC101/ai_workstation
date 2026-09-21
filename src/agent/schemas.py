@@ -1,4 +1,4 @@
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -25,6 +25,9 @@ class AgentResponseList(BaseModel):
     provider: str
     model: str
 
+class SourceShort(BaseModel):
+    uuid: UUID
+    name: str
 
 class AgentResponse(BaseModel):
     uuid: UUID
@@ -34,4 +37,8 @@ class AgentResponse(BaseModel):
     system_prompt: str
     max_tokens: int
     temperature: float
+    sources: list[SourceShort] = []
+
+class SourcesRequest(BaseModel):
+    source_ids: List[UUID]
 

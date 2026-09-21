@@ -27,6 +27,8 @@ QDRANT_PORT = os.environ.get("QDRANT_PORT")
 
 SECRET_AUTH = os.environ.get("SECRET_AUTH")
 
+AI_CHATWOOT = os.environ.get("AI_CHATWOOT")
+
 class QueueName(str, Enum):
     """Зарегламентированные названия очередей"""
     CLIENT_TO_AI = "client_to_ai"      # сообщения от клиента к ИИ

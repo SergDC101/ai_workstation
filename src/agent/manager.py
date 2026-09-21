@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.agent.models import agent
-from src.agent.schemas import CreateAgentRequest, AgentResponse, UpdateAgentRequest, AgentResponseList
+from src.agent.schemas import CreateAgentRequest, AgentResponse, UpdateAgentRequest, AgentResponseList, SourceShort
+from src.api.ai_chatwoot import add_workstation, delete_workstation
 from src.api.llm.llm_service import LLMService
 from src.api.qdrant import QdrantManager
 from src.permission.models import source_agent, permission
@@ -60,6 +61,9 @@ async def create_agent(
         await session.commit()
 
         db_result = result.first()
+
+        add_workstation(db_result.uuid)
+
         return {"status": "success",
                 "message": "Агент успешно создан",
                 "uuid": db_result.uuid}
@@ -182,6 +186,8 @@ async def delete_agent(
         await session.execute(stmt)
         await session.commit()
 
+        delete_workstation(str(agent_uuid))
+
         return {
             "status": "success",
             "message": "Агент успешно удалён",
@@ -197,7 +203,10 @@ async def delete_agent(
 async def get_agent_info(
     agent_uuid: UUID,
     session: AsyncSession
-):
+) -> AgentResponse:
+    """Получить информацию по одному агенту вместе с его источниками."""
+
+    # 1. Основная информация по агенту
     query = (
         select(
             agent.c.uuid,
@@ -229,6 +238,26 @@ async def get_agent_info(
             }
         )
 
+    # 2. Источники, доступные агенту (напрямую через source_agent)
+    sources_query = (
+        select(
+            source.c.uuid,
+            source.c.name,
+        )
+        .select_from(
+            source
+            .join(source_agent, source_agent.c.source_id == source.c.uuid)
+        ).where(source_agent.c.agent_id == agent_uuid)
+    )
+
+    sources_result = await session.execute(sources_query)
+    sources_rows = sources_result.all()
+
+    sources = [
+        SourceShort(uuid=s.uuid, name=s.name)
+        for s in sources_rows
+    ]
+
     return AgentResponse(
         uuid=row.uuid,
         name=row.name,
@@ -236,7 +265,8 @@ async def get_agent_info(
         model=row.model_name,
         system_prompt=row.system_prompt,
         max_tokens=row.max_tokens,
-        temperature=row.temperature
+        temperature=row.temperature,
+        sources=sources
     )
 
 async def get_agent_list(
@@ -371,3 +401,84 @@ async def add_sources_to_agent(
             }
         )
 
+async def remove_sources_from_agent(
+    source_ids: List[UUID],
+    agent_id: UUID,
+    session: AsyncSession
+):
+    """
+    Удаление списка источников у агента
+    """
+    # Проверяем, что список не пустой
+    if not source_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "status": "error",
+                "message": "Список источников не может быть пустым"
+            }
+        )
+
+    # Проверяем существование агента
+    agent_check = await session.execute(
+        select(agent.c.uuid).where(agent.c.uuid == agent_id)
+    )
+    if not agent_check.first():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": f"Агент с UUID {agent_id} не найден"
+            }
+        )
+
+    # Проверяем, какие источники реально привязаны к агенту
+    existing_links = await session.execute(
+        select(source_agent.c.source_id).where(
+            and_(
+                source_agent.c.agent_id == agent_id,
+                source_agent.c.source_id.in_(source_ids)
+            )
+        )
+    )
+    linked_sources = {row[0] for row in existing_links.all()}
+
+    if not linked_sources:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": "Ни один из указанных источников не привязан к агенту",
+                "requested": [str(sid) for sid in source_ids]
+            }
+        )
+
+    try:
+        # Удаляем связи
+        stmt = delete(source_agent).where(
+            and_(
+                source_agent.c.agent_id == agent_id,
+                source_agent.c.source_id.in_(linked_sources)
+            )
+        )
+        await session.execute(stmt)
+        await session.commit()
+
+        return {
+            "status": "success",
+            "message": f"Успешно удалено {len(linked_sources)} источников у агента",
+            "agent_id": agent_id,
+            "removed_count": len(linked_sources),
+            "removed_sources": [str(sid) for sid in linked_sources],
+            "not_linked": [str(sid) for sid in set(source_ids) - linked_sources]
+        }
+
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "status": "error",
+                "message": f"Ошибка при удалении источников: {str(e)}"
+            }
+        )

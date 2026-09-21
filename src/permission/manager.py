@@ -1,3 +1,4 @@
+from typing import List, Optional
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -7,6 +8,7 @@ from starlette import status
 
 from src.agent.models import agent
 from src.permission.models import permission
+from src.permission.schemas import PermissionResponse
 
 
 async def create_permission(
@@ -83,3 +85,37 @@ async def create_permission(
                 "message": f"Ошибка при создании разрешения: {str(e)}"
             }
         )
+
+
+async def get_permission_list(
+        session: AsyncSession,
+        agent_id: Optional[UUID] = None
+) -> List[PermissionResponse]:
+    """
+    Получить список разрешений.
+
+    Args:
+        session: Сессия БД
+        agent_id: Опциональный фильтр по агенту
+    """
+
+    query = select(permission)
+
+    if agent_id is not None:
+        query = query.where(permission.c.agent_id == agent_id)
+
+    query = query.order_by(permission.c.date_create.desc())
+
+    result = await session.execute(query)
+    rows = result.all()
+
+    return [
+        PermissionResponse(
+            uuid=row.uuid,
+            agent_id=row.agent_id,
+            external_token=row.external_token,
+            date_create=row.date_create,
+            date_update=row.date_update
+        )
+        for row in rows
+    ]
