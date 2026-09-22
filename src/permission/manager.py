@@ -1,32 +1,25 @@
 from typing import List, Optional
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import select, insert
+from sqlalchemy import select, insert, delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.agent.models import agent
+from src.api.ai_chatwoot import get_chatwoot_tokens, get_chatwoot_by_external_token, add_relation, add_workstation, \
+    delete_relation, delete_workstation
 from src.permission.models import permission
-from src.permission.schemas import PermissionResponse
+from src.permission.schemas import PermissionResponse, TokenWorkstationsResponse
 
 
 async def create_permission(
+        name: str,
         agent_id: UUID,
-        external_token: UUID,
-        session: AsyncSession
+        session: AsyncSession,
+        chatwoot_token: str = None
 ):
-    # Проверяем, что токен не пустой
-    if not external_token:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "status": "error",
-                "message": "external_token не может быть пустым"
-            }
-        )
-
-    external_token = str(external_token)
+    external_token = str(uuid4())
 
     # Проверяем существование агента
     agent_check = await session.execute(
@@ -41,30 +34,23 @@ async def create_permission(
             }
         )
 
-    # Проверяем уникальность external_token
-    token_check = await session.execute(
-        select(permission.c.uuid).where(permission.c.external_token == external_token)
-    )
-    if token_check.first():
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={
-                "status": "error",
-                "message": f"Токен уже существует"
-            }
-        )
-
     try:
         # Создаем запись
         stmt = insert(permission).values(
             agent_id=agent_id,
-            external_token=external_token
+            external_token=external_token,
+            name=name,
+            chatwoot_flag=True if chatwoot_token else False
         ).returning(permission)
 
         result = await session.execute(stmt)
         await session.commit()
 
         db_result = result.first()
+
+        if chatwoot_token:
+            add_workstation(external_token)
+            add_relation(chatwoot_token, [external_token])
 
         return {
             "status": "success",
@@ -89,33 +75,207 @@ async def create_permission(
 
 async def get_permission_list(
         session: AsyncSession,
-        agent_id: Optional[UUID] = None
-) -> List[PermissionResponse]:
-    """
-    Получить список разрешений.
+):
+    tokens = get_chatwoot_tokens()
+    chatwoot_result = []
+    for token in tokens:
+        token_dict = {
+            'token_chatwoot': token['token_chatwoot'],
+            'name': token['name'],
+            'available_workstations': [],
+        }
+        if len(token['available_workstations']) > 0:
+            for ws in token['available_workstations']:
+                ws_dict = dict(ws)  # копируем объект рабочей станции
 
-    Args:
-        session: Сессия БД
-        agent_id: Опциональный фильтр по агенту
-    """
+                # Ищем agent_id по external_token
+                query = (
+                    select(permission)
+                    .filter(permission.c.external_token == ws['external_token'])
+                )
+                workstation = await session.execute(query)
 
-    query = select(permission)
+                workstation = workstation.first()
 
-    if agent_id is not None:
-        query = query.where(permission.c.agent_id == agent_id)
+                if workstation:
+                    ws_dict['agent_id'] = workstation.agent_id  # замените на нужное поле
 
-    query = query.order_by(permission.c.date_create.desc())
+                token_dict['available_workstations'].append(ws_dict)
 
-    result = await session.execute(query)
-    rows = result.all()
+        chatwoot_result.append(token_dict)
 
-    return [
-        PermissionResponse(
-            uuid=row.uuid,
-            agent_id=row.agent_id,
-            external_token=row.external_token,
-            date_create=row.date_create,
-            date_update=row.date_update
+    other_result = []
+    query = (
+        select(
+            permission.c.name,
+            permission.c.agent_id,
+            permission.c.external_token
         )
-        for row in rows
-    ]
+        .filter(permission.c.chatwoot_flag == False)
+    )
+    workstation = await session.execute(query)
+
+    workstation = workstation.mappings().all()
+    for work in workstation:
+        other_result.append({
+            "name": work.name,
+            "available_workstations": [
+                {
+                    "agent_id": work.agent_id,
+                    "external_token": work.external_token
+                }
+            ]
+        })
+
+    return {"chatwoot": chatwoot_result, "other": other_result}
+
+async def delete_permission(
+        external_token: UUID,
+        session: AsyncSession
+):
+    external_token = str(external_token)
+    # 1. Проверяем, что permission существует
+    query = select(permission).where(
+        permission.c.external_token == external_token
+    )
+    result = await session.execute(query)
+    existing_permission = result.first()
+
+    if not existing_permission:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": f"Разрешение с токеном {external_token} не найдено"
+            }
+        )
+
+    # 2. Если chatwoot_flag = True — удаляем связь в Chatwoot
+    if existing_permission.chatwoot_flag:
+        try:
+            # Получаем token_chatwoot из Chatwoot
+            chatwoot_response = get_chatwoot_by_external_token(external_token)
+
+            token_chatwoot = chatwoot_response[0]['token_chatwoot']
+
+            # Удаляем связь в Chatwoot
+            delete_relation(
+                token_value=token_chatwoot,
+                external_token=external_token
+            )
+            delete_workstation(external_token)
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={
+                    "status": "error",
+                    "message": f"Ошибка при удалении связи в Chatwoot: {str(e)}"
+                }
+            )
+
+    # 3. Удаляем permission из БД
+    try:
+        stmt = delete(permission).where(
+            permission.c.external_token == external_token
+        )
+        await session.execute(stmt)
+        await session.commit()
+
+        return {
+            "status": "success",
+            "message": "Разрешение успешно удалено",
+            "external_token": external_token,
+            "chatwoot_relation_deleted": existing_permission.chatwoot_flag
+        }
+
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "status": "error",
+                "message": f"Ошибка при удалении разрешения: {str(e)}"
+            }
+        )
+
+async def update_permission(
+    agent_id: UUID,
+    external_token: UUID,
+    session: AsyncSession
+):
+    """Обновление agent_id у разрешения по external_token."""
+    external_token = str(external_token)
+
+    # 1. Проверяем, что разрешение существует
+    perm_query = select(permission).where(
+        permission.c.external_token == external_token
+    )
+    perm_result = await session.execute(perm_query)
+    existing_permission = perm_result.first()
+
+    if not existing_permission:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": f"Разрешение с токеном {external_token} не найдено"
+            }
+        )
+
+    # 2. Проверяем, что новый агент существует
+    agent_query = select(agent.c.uuid).where(agent.c.uuid == agent_id)
+    agent_result = await session.execute(agent_query)
+
+    if not agent_result.first():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": f"Агент с UUID {agent_id} не найден"
+            }
+        )
+
+    # 3. Если agent_id не изменился — не делаем лишний UPDATE
+    if existing_permission.agent_id == agent_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "status": "error",
+                "message": "У разрешения уже указан этот агент"
+            }
+        )
+
+    # 4. Обновляем
+    try:
+        stmt = (
+            update(permission)
+            .where(permission.c.external_token == external_token)
+            .values(agent_id=agent_id)
+            .returning(permission)
+        )
+
+        result = await session.execute(stmt)
+        await session.commit()
+
+        db_result = result.first()
+
+        return {
+            "status": "success",
+            "message": "Разрешение успешно обновлено",
+            "uuid": db_result.uuid,
+            "agent_id": db_result.agent_id,
+            "external_token": db_result.external_token,
+            "date_create": db_result.date_create,
+            "date_update": db_result.date_update
+        }
+
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "status": "error",
+                "message": f"Ошибка при обновлении разрешения: {str(e)}"
+            }
+        )

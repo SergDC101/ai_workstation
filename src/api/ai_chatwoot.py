@@ -1,4 +1,5 @@
-from typing import List
+from typing import List, Optional
+from uuid import UUID
 
 import requests
 
@@ -18,7 +19,17 @@ def get_chatwoot_tokens():
     print(response.text)
     return response.json()
 
+def get_chatwoot_by_external_token(external_token: str):
+    response = requests.get(AI_CHATWOOT + f"chatwoot/external/{external_token}")
+    print(response.text)
+    return response.json()
+
 def add_relation(token_value: str, workstation_tokens: List[str]):
     response = requests.post(AI_CHATWOOT + f"relations?token_value={token_value}", json=workstation_tokens)
+    print(response.text)
+    return response.json()
+
+def delete_relation(token_value: str, external_token: str):
+    response = requests.delete(AI_CHATWOOT + f"relations?token_value={token_value}?source_uuid={external_token}")
     print(response.text)
     return response.json()
