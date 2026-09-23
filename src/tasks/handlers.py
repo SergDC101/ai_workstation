@@ -30,6 +30,7 @@ async def handle_client_message(body: dict,
         data=body.get("data", {}),
     )
 
+
     # Отправка ответа обратно
     await rabbitmq.publish(
         queue_name=QueueName.AI_TO_CLIENT.value,
@@ -40,10 +41,6 @@ async def handle_client_message(body: dict,
         },
         correlation_id=message.correlation_id,
     )
-
-
-
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

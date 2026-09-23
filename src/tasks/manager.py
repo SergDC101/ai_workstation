@@ -86,11 +86,12 @@ async def process_client_question(
         'provider_name': row.provider_name,
     }
     if not agent_data:
-        return {
-            "status": "error",
-            "answer": "Неверный или неактивный токен",
-            "data": data
-        }
+        print("Неверный или неактивный токен")
+        # return {
+        #     "status": "error",
+        #     "answer": "Неверный или неактивный токен",
+        #     "data": data
+        # }
 
 
     # 3. Получаем список источников (названий коллекций) агента
@@ -134,25 +135,23 @@ async def process_client_question(
             warnings.append(f"Ошибка поиска документов: {str(e)}")
 
     # 6. Формируем контекст из документов
-    if not context_docs:
-        return ""
+    if context_docs:
+        context_parts = []
+        for i, doc in enumerate(context_docs, 1):
+            payload = doc.get('payload', {})
+            text = payload.get('text', '')
+            score = doc.get('score', 0)
+            page = payload.get('page')
 
-    context_parts = []
-    for i, doc in enumerate(context_docs, 1):
-        payload = doc.get('payload', {})
-        text = payload.get('text', '')
-        score = doc.get('score', 0)
-        page = payload.get('page')
+            header = f"[Документ {i} | Релевантность: {score:.3f}"
+            if page is not None:
+                header += f" | Страница: {page}"
+            header += "]"
 
-        header = f"[Документ {i} | Релевантность: {score:.3f}"
-        if page is not None:
-            header += f" | Страница: {page}"
-        header += "]"
-
-        context_parts.append(f"{header}\n{text}")
-
-
-    context = "\n\n---\n\n".join(context_parts)
+            context_parts.append(f"{header}\n{text}")
+        context = "\n\n---\n\n".join(context_parts)
+    else:
+        context = ""
 
     # 7. Вызов LLM с параметрами из базы
     try:
@@ -168,13 +167,13 @@ async def process_client_question(
         )
 
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={
-                "status": "error",
-                "message": f"Ошибка при генерации ответа: {str(e)}"
-            }
-        )
+        print(e)
+        # return {
+        #         "status": "error",
+        #         "answer": f"Ошибка при генерации ответа: {str(e)}",
+        #         "data": None
+        # }
+
 
     return {
         "status": "success",

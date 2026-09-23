@@ -1,5 +1,5 @@
 import os
-from typing import List
+from typing import List, Dict, Optional
 import requests
 
 from src.api.llm.base import BaseLLMProvider, LLMResponse
@@ -12,14 +12,14 @@ class OllamaProvider(BaseLLMProvider):
     def __init__(self):
         super().__init__("Ollama")
         self.base_url = OLLAMA_URL
-        self.generate_url = f"{self.base_url}/api/generate"
+        self.generate_url = f"{self.base_url}/api/chat"
         self.embed_url = f"{self.base_url}/api/embeddings"
 
     def generate(
             self,
             prompt: str,
             model: str,
-            history: str,
+            history: List[Dict[str, str]] = None,
             context: str = "",
             system_prompt: str = "",
             temperature: float = 0.3,
@@ -27,12 +27,13 @@ class OllamaProvider(BaseLLMProvider):
             **kwargs
     ) -> LLMResponse:
         """Генерация ответа от Ollama"""
-        full_prompt = self._build_prompt(prompt, history, context, system_prompt)
-
+        full_prompt = self._build_prompt(system_prompt, context)
+        full_history = [{"role": "system", "content": full_prompt}] + history
+        print(full_history)
         payload = {
             "model": model,
-            "prompt": full_prompt,
             "stream": False,
+            "messages": full_history,
             "options": {
                 "temperature": temperature,
                 "num_predict": max_tokes,
@@ -41,11 +42,12 @@ class OllamaProvider(BaseLLMProvider):
         }
 
         response = requests.post(self.generate_url, json=payload)
+        print(response.text)
         response.raise_for_status()
         data = response.json()
 
         return LLMResponse(
-            text=data.get("response", ""),
+            text=data.get("message", "").get("content", ""),
             tokens_used=data.get("eval_count", 0),
             model=model,
             raw_response=data
@@ -54,15 +56,16 @@ class OllamaProvider(BaseLLMProvider):
     def get_embeddings(
             self,
             texts: str,
-            model: str,
-            **kwargs
+            vector_size: int = 768,
+            text_type: str = "doc",
+            model: Optional[str] = None
     ) -> List[float]:
         """Получение эмбеддинга от Ollama"""
 
         payload = {
             "model": model,
-            "prompt": text,
-            **kwargs
+            "input": texts,
+            "dimensions": vector_size
         }
 
         response = requests.post(self.embed_url, json=payload)
