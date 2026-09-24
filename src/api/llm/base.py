@@ -17,7 +17,7 @@ class BaseLLMProvider(ABC):
         self.provider_name = provider_name
 
     @abstractmethod
-    def generate(
+    async def generate(
             self,
             prompt: str,
             model: str,
@@ -31,16 +31,6 @@ class BaseLLMProvider(ABC):
         """Генерация ответа от LLM."""
         pass
 
-    # @abstractmethod
-    # def get_embedding(
-    #         self,
-    #         text: str,
-    #         vector_size: int,
-    #         model: Optional[str] = None,
-    #         **kwargs
-    # ) -> List[float]:
-    #     """Получение эмбеддинга для текста."""
-    #     pass
 
     @abstractmethod
     def get_embeddings(

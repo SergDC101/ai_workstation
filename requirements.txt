@@ -27,3 +27,4 @@ asyncpg
 fastapi-users
 fastapi_users_db_sqlalchemy
 qdrant-client
+fastmcp

@@ -5,6 +5,7 @@ from src.api.llm.ollama_llm import OllamaProvider
 from src.api.llm.yandex_llm import YandexProvider
 
 
+
 class LLMProviderFactory:
     """Фабрика для создания провайдеров LLM"""
 

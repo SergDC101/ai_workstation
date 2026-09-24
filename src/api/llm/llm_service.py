@@ -7,7 +7,7 @@ from src.api.llm.factory import LLMProviderFactory
 class LLMService:
     """Сервис для работы с LLM"""
 
-    def generate_response(
+    async def generate_response(
             self,
             prompt: str,
             provider_name: str,
@@ -21,7 +21,7 @@ class LLMService:
     ) -> LLMResponse:
         """Сгенерировать ответ через указанного провайдера и модель"""
         provider = LLMProviderFactory.get_provider(provider_name)
-        return provider.generate(
+        return await provider.generate(
             prompt=prompt,
             model=model,
             history=history,

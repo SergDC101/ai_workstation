@@ -355,3 +355,34 @@ class RabbitMQManager:
     def is_polling(self, queue_name: str) -> bool:
         """Проверка, запущен ли polling для очереди"""
         return queue_name in self._poll_tasks and not self._poll_tasks[queue_name].done()
+
+if __name__ == "__main__":
+    import asyncio
+    import logging
+    from src.config import QueueName
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+
+    async def main():
+        manager = RabbitMQManager()
+        await manager.connect()
+
+        queue_name = "client_to_ai_dead"
+        count = 0
+
+        try:
+            while True:
+                msg = await manager.get_one(queue_name, auto_ack=True, timeout=1.0)
+                if msg is None:
+                    break
+                count += 1
+                print(f"[{count}] {msg['body']}")
+
+            print(f"\nВсего прочитано сообщений: {count}")
+        finally:
+            await manager.disconnect()
+
+    asyncio.run(main())

@@ -155,7 +155,7 @@ async def process_client_question(
 
     # 7. Вызов LLM с параметрами из базы
     try:
-        llm_response = llm.generate_response(
+        llm_response = await llm.generate_response(
             prompt=question,
             model=llm_params['model_name'],
             history=history,
@@ -163,17 +163,16 @@ async def process_client_question(
             system_prompt=llm_params['system_prompt'],
             temperature=llm_params['temperature'],
             max_tokens=llm_params['max_tokens'],
-            provider_name = llm_params['provider_name']
+            provider_name = llm_params['provider_name'],
+            mcp_tools=["http://localhost:8022/mcp"]
         )
 
     except Exception as e:
-        print(e)
-        # return {
-        #         "status": "error",
-        #         "answer": f"Ошибка при генерации ответа: {str(e)}",
-        #         "data": None
-        # }
-
+        return {
+                "status": "error",
+                "answer": f"Ошибка при генерации ответа: {str(e)}",
+                "data": None
+        }
 
     return {
         "status": "success",
