@@ -6,7 +6,7 @@ from fastmcp import Client
 class MCPClient:
     """Клиент для взаимодействия с MCP-сервером."""
 
-    def __init__(self, url: str = "http://localhost:8022/mcp"):
+    def __init__(self, url: str):
         self.url = url
         self.client = Client(url)
 
@@ -25,11 +25,16 @@ class MCPClient:
                 if input_schema is None:
                     input_schema = getattr(tool, "inputSchema", None)
 
+                output_schema = getattr(tool, "output_schema", None)
+                if output_schema is None:
+                    output_schema = getattr(tool, "output_schema", None)
+
                 result.append(
                     {
                         "name": tool.name,
                         "description": getattr(tool, "description", None),
                         "input_schema": input_schema,
+                        "output_schema": output_schema
                     }
                 )
             return result

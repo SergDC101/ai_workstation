@@ -29,6 +29,10 @@ class SourceShort(BaseModel):
     uuid: UUID
     name: str
 
+class McpServerShort(BaseModel):
+    uuid: UUID
+    name: str
+
 class AgentResponse(BaseModel):
     uuid: UUID
     name: str
@@ -38,6 +42,7 @@ class AgentResponse(BaseModel):
     max_tokens: int
     temperature: float
     sources: list[SourceShort] = []
+    mcp_servers: list[McpServerShort] = []
 
 class SourcesRequest(BaseModel):
     source_ids: List[UUID]

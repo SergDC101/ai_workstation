@@ -6,12 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.agent.models import agent
-from src.agent.schemas import CreateAgentRequest, AgentResponse, UpdateAgentRequest, AgentResponseList, SourceShort
+from src.agent.schemas import CreateAgentRequest, AgentResponse, UpdateAgentRequest, AgentResponseList, SourceShort, \
+    McpServerShort
 from src.api.ai_chatwoot import add_workstation, delete_workstation
 from src.api.llm.llm_service import LLMService
 from src.api.qdrant import QdrantManager
 from src.permission.models import source_agent, permission
-from src.provider.models import provider_model, provider, model
+from src.provider.models import provider_model, provider, model, mcp_server, mcp_server_agent
 from src.source.manager import search_relevant_docs_vector
 from src.source.models import source
 
@@ -258,6 +259,27 @@ async def get_agent_info(
         for s in sources_rows
     ]
 
+    # 3. MCP-серверы, подключённые к агенту
+    mcp_query = (
+        select(
+            mcp_server.c.uuid,
+            mcp_server.c.name,
+        )
+        .select_from(
+            mcp_server
+            .join(mcp_server_agent, mcp_server_agent.c.mcp_server_uuid == mcp_server.c.uuid)
+        )
+        .where(mcp_server_agent.c.agent_uuid == agent_uuid)
+    )
+
+    mcp_result = await session.execute(mcp_query)
+    mcp_rows = mcp_result.all()
+
+    mcp_servers = [
+        McpServerShort(uuid=m.uuid, name=m.name)
+        for m in mcp_rows
+    ]
+
     return AgentResponse(
         uuid=row.uuid,
         name=row.name,
@@ -266,7 +288,8 @@ async def get_agent_info(
         system_prompt=row.system_prompt,
         max_tokens=row.max_tokens,
         temperature=row.temperature,
-        sources=sources
+        sources=sources,
+        mcp_servers=mcp_servers
     )
 
 async def get_agent_list(

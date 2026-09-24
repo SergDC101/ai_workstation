@@ -150,6 +150,7 @@ class YandexProvider(BaseLLMProvider):
                         "description": tool.get("description"),
                         "input_schema": tool.get("input_schema"),
                         "server_url": url,
+                        "output_schema": tool.get("output_schema"),
                         "original_name": tool.get("name"),
                     }
                 )

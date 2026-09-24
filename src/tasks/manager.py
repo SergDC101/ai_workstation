@@ -10,7 +10,7 @@ from src.api.llm.llm_service import LLMService
 from src.api.qdrant import QdrantManager
 from src.database import get_async_session, async_session_maker
 from src.permission.models import source_agent, permission
-from src.provider.models import provider_model, provider, model
+from src.provider.models import provider_model, provider, model, mcp_server, mcp_server_agent
 from src.source.manager import search_relevant_docs_vector
 from src.source.models import source
 
@@ -104,6 +104,16 @@ async def process_client_question(
     result = await session.execute(stmt)
     sources = [row[0] for row in result.all()]
 
+    # 3.1. Получаем список MCP-серверов агента
+    mcp_stmt = (
+        select(mcp_server.c.url)
+        .join(mcp_server_agent, mcp_server_agent.c.mcp_server_uuid == mcp_server.c.uuid)
+        .where(mcp_server_agent.c.agent_uuid == agent_data['agent_id'])
+    )
+
+    mcp_result = await session.execute(mcp_stmt)
+    mcp_tools = [row[0] for row in mcp_result.all()]
+
     # 4. Получаем параметры LLM из базы
     # Приоритет: параметры агента -> параметры провайдера -> дефолтные значения
 
@@ -152,7 +162,6 @@ async def process_client_question(
         context = "\n\n---\n\n".join(context_parts)
     else:
         context = ""
-
     # 7. Вызов LLM с параметрами из базы
     try:
         llm_response = await llm.generate_response(
@@ -164,7 +173,7 @@ async def process_client_question(
             temperature=llm_params['temperature'],
             max_tokens=llm_params['max_tokens'],
             provider_name = llm_params['provider_name'],
-            mcp_tools=["http://localhost:8022/mcp"]
+            mcp_tools=mcp_tools
         )
 
     except Exception as e:
