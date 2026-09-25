@@ -9,7 +9,6 @@ uvicorn
 loguru
 gunicorn
 sqlalchemy
-websockets
 python-multipart
 markitdown[all]
 beautifulsoup4
@@ -28,3 +27,4 @@ fastapi-users
 fastapi_users_db_sqlalchemy
 qdrant-client
 fastmcp
+json-repair

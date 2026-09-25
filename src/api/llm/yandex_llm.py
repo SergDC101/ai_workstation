@@ -3,6 +3,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 import requests
+from json_repair import repair_json
 
 from src.api.llm.base import BaseLLMProvider, LLMResponse
 from src.api.mcp.mcp_http_client import MCPClient
@@ -194,6 +195,8 @@ class YandexProvider(BaseLLMProvider):
         base_system = self._build_prompt(system_prompt, context)
         full_system_prompt = self._build_system_prompt_with_tools(base_system, tools)
 
+        print("ПОЛНЫЙ ПРОМПТ:" + full_system_prompt)
+
         total_tokens = 0
         last_raw: Dict[str, Any] = {}
         for _ in range(self.max_tool_iterations):
@@ -211,6 +214,8 @@ class YandexProvider(BaseLLMProvider):
             total_tokens += response.tokens_used
             last_raw = response.raw_response or {}
             answer_text = response.text.strip()
+
+            print("ПРОМЕЖУТОЧНЫЙ ОТВЕТ:" + answer_text)
 
             tool_call = self._try_parse_tool_call(answer_text)
             if tool_call is None:
@@ -295,15 +300,17 @@ class YandexProvider(BaseLLMProvider):
             text = text.strip("`")
             if text.startswith("json"):
                 text = text[4:].strip()
-
+        # КОСТЫЛЬ (как вариант использовать json-repair)
+        text = repair_json(text)
         start = text.find("{")
         end = text.rfind("}")
         if start == -1 or end == -1:
             return None
-
+        print(text)
         try:
             data = json.loads(text[start : end + 1])
         except json.JSONDecodeError:
+            print("Не удалось преобразовать в JSON")
             return None
 
         tool_call = data.get("tool_call")
@@ -359,3 +366,14 @@ class YandexProvider(BaseLLMProvider):
             model=model,
             raw_response=data,
         )
+
+if __name__ == '__main__':
+    YandexProvider._try_parse_tool_call("""
+    {"tool_call": {"name": "save_survey_results", "arguments": {"results": [
+      {"question": "Какую задачу вы выполняли? (краткое описание)", "answer": "уборку"},
+      {"question": "Какой был дедлайн? (дата/срок)", "answer": "25 дней"},
+      {"question": "Успели ли вы выполнить задачу в срок? (да / нет / частично)", "answer": "да"},
+      {"question": "С какими сложностями вы столкнулись? (описание)", "answer": "со всеми"},
+      {"question": "Приходилось ли привлекать других людей? (да / нет)", "answer": "конечно"}
+    ]}}
+    """)

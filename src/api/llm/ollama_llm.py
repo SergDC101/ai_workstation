@@ -2,6 +2,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 import requests
+from json_repair import repair_json
 
 from src.api.llm.base import BaseLLMProvider, LLMResponse
 from src.api.mcp.mcp_http_client import MCPClient
@@ -279,6 +280,7 @@ class OllamaProvider(BaseLLMProvider):
             if text.startswith("json"):
                 text = text[4:].strip()
 
+        text = repair_json(text)
         start = text.find("{")
         end = text.rfind("}")
         if start == -1 or end == -1:
@@ -312,16 +314,8 @@ class OllamaProvider(BaseLLMProvider):
             system_prompt, context
         )
 
-        # system-сообщение ставим первым, затем историю
-        full_history: List[Dict[str, str]] = []
-        if full_prompt:
-            full_history.append({"role": "system", "content": full_prompt})
-
-        if history:
-            full_history.extend(history)
-        elif prompt:
-            full_history.append({"role": "user", "content": prompt})
-
+        full_history = [{"role": "system", "content": full_prompt}] + history
+        print(full_history)
         payload = {
             "model": model,
             "stream": False,
