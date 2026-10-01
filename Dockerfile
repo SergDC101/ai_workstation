@@ -10,4 +10,6 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
+RUN ls
+
 RUN chmod a+x /docker/app.sh
