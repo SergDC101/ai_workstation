@@ -4,7 +4,7 @@ RUN mkdir /ai_workstation
 
 WORKDIR /ai_workstation
 
-COPY requirements-linux.txt .
+COPY requirements.txt .
 
 RUN pip install -r requirements.txt
 
