@@ -12,4 +12,4 @@ COPY . .
 
 RUN ls
 
-RUN chmod a+x /docker/app.sh
+RUN chmod a+x ./docker/app.sh
