@@ -24,6 +24,5 @@ async def generate_answer(
         queue_name=QueueName.CLIENT_TO_AI.value,
         message=request.model_dump(mode="json"),
         correlation_id=str(uuid.uuid4()),
-        reply_to=QueueName.AI_TO_CLIENT.value,
     )
     return {"status": "processing"}

@@ -32,7 +32,6 @@ AI_CHATWOOT = os.environ.get("AI_CHATWOOT")
 class QueueName(str, Enum):
     """Зарегламентированные названия очередей"""
     CLIENT_TO_AI = "client_to_ai"      # сообщения от клиента к ИИ
-    AI_TO_CLIENT = "ai_to_client"      # ответы от ИИ к клиенту
 
 # Настройки очередей
 QUEUE_CONFIG = {
@@ -44,15 +43,5 @@ QUEUE_CONFIG = {
             "x-dead-letter-exchange": "dlx",
             "x-dead-letter-routing-key": "client_to_ai_dead",
         }
-    },
-    QueueName.AI_TO_CLIENT: {
-        "durable": True,
-        "arguments": {
-            "x-message-ttl": 3600000,
-            "x-max-length": 100000,
-            "x-dead-letter-exchange": "dlx",
-            "x-dead-letter-routing-key": "ai_to_client_dead",
-        }
-    },
-
+    }
 }

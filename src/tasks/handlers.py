@@ -33,7 +33,7 @@ async def handle_client_message(body: dict,
 
     # Отправка ответа обратно
     await rabbitmq.publish(
-        queue_name=QueueName.AI_TO_CLIENT.value,
+        queue_name=body.get("reply_to", ""),
         message={
             "answer": answer,
             "correlation_id": message.correlation_id,

@@ -314,7 +314,8 @@ class OllamaProvider(BaseLLMProvider):
             system_prompt, context
         )
 
-        full_history = [{"role": "system", "content": full_prompt}] + history
+        full_history = [{"role": "system", "content": full_prompt}]
+        full_history = full_history + history if history else full_history + [{"role": "user", "content": prompt}]
         print(full_history)
         payload = {
             "model": model,

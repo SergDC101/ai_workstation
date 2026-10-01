@@ -146,8 +146,8 @@ class RabbitMQManager:
         """Отправка сообщения в очередь"""
         await self._ensure_connection()
 
-        if queue_name not in self._queues:
-            raise ValueError(f"Очередь '{queue_name}' не зарегистрирована")
+        # if queue_name not in self._queues:
+        #     raise ValueError(f"Очередь '{queue_name}' не зарегистрирована")
 
         try:
             body = json.dumps(message, ensure_ascii=False, default=str).encode("utf-8")
@@ -175,6 +175,41 @@ class RabbitMQManager:
         except Exception as e:
             logger.error(f"Ошибка отправки в '{queue_name}': {e}")
             return False
+
+    async def publish_raw(
+            self,
+            routing_key: str,
+            message: Dict[str, Any],
+            correlation_id: Optional[str] = None,
+            reply_to: Optional[str] = None,
+            headers: Optional[Dict[str, Any]] = None,
+    ) -> bool:
+        """
+        Публикация по произвольному routing_key (например, в очередь ответов клиента).
+        Не требует, чтобы очередь была зарегистрирована в self._queues.
+        """
+        await self._ensure_connection()
+
+        try:
+            body = json.dumps(message, ensure_ascii=False, default=str).encode("utf-8")
+
+            msg = Message(
+                body=body,
+                delivery_mode=DeliveryMode.PERSISTENT,
+                correlation_id=correlation_id,
+                reply_to=reply_to,
+                headers=headers or {},
+                content_type="application/json",
+                content_encoding="utf-8",
+            )
+
+            await self._channel.default_exchange.publish(msg, routing_key=routing_key)
+            logger.debug("Сообщение отправлено напрямую в '%s'", routing_key)
+            return True
+        except Exception as e:
+            logger.error("Ошибка publish_raw в '%s': %s", routing_key, e)
+            return False
+
 
     # ==================== АВТО-ОПРОС ====================
 
@@ -356,33 +391,3 @@ class RabbitMQManager:
         """Проверка, запущен ли polling для очереди"""
         return queue_name in self._poll_tasks and not self._poll_tasks[queue_name].done()
 
-if __name__ == "__main__":
-    import asyncio
-    import logging
-    from src.config import QueueName
-
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    )
-
-    async def main():
-        manager = RabbitMQManager()
-        await manager.connect()
-
-        queue_name = "client_to_ai_dead"
-        count = 0
-
-        try:
-            while True:
-                msg = await manager.get_one(queue_name, auto_ack=True, timeout=1.0)
-                if msg is None:
-                    break
-                count += 1
-                print(f"[{count}] {msg['body']}")
-
-            print(f"\nВсего прочитано сообщений: {count}")
-        finally:
-            await manager.disconnect()
-
-    asyncio.run(main())

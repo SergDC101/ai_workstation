@@ -1,14 +1,9 @@
-import logging
-from contextlib import asynccontextmanager
-
 from dotenv import load_dotenv
 from fastapi import FastAPI
 import uvicorn
 from starlette.middleware.cors import CORSMiddleware
 
-from src.api.rabbitmq import RabbitMQManager
 from src.auth.router import router as auth_router
-from src.config import QueueName
 from src.provider.router import router as provider_router
 from src.source.router import router as source_router
 from src.agent.router import router as agent_router
@@ -18,9 +13,7 @@ from src.tasks.router import router as task_router
 from src.doc_converter.router import router as document_router
 
 
-
-
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="Ai Workstation", lifespan=lifespan)
 
 load_dotenv()
 
