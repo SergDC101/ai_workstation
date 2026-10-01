@@ -1,7 +1,5 @@
 #!/bin/bash
 
-printenv
-
 alembic upgrade head
 
 python -m script.provider_models
