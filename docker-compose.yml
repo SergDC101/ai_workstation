@@ -34,7 +34,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: ai_workstation
     volumes:
-      - ./postgres_data:/var/lib/postgresql/data
+      - pg_data:/var/lib/postgresql/data
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U postgres -d bucket_tebe" ]
       interval: 5s
@@ -62,7 +62,7 @@ services:
     ports:
       - "6333:6333"
     volumes:
-      - ./qdrant_storage:/qdrant/storage
+      - qdrant_data:/qdrant/storage
     networks:
       - ai_workstation_network
     healthcheck:
@@ -73,6 +73,8 @@ services:
       start_period: 10s
 
   app:
+    build:
+      context: .
     restart: always
     environment:
       OLLAMA_URL: $OLLAMA_URL
@@ -93,7 +95,7 @@ services:
       DB_PASS: $DB_PASS
       SECRET_AUTH: $SECRET_AUTH
     container_name: ai_workstation_back
-    command: [ "/docker/app.sh" ]
+    command: [ "/ai_workstation/docker/app.sh" ]
     ports:
       - "8064:8064"
     depends_on:
@@ -111,4 +113,6 @@ networks:
     driver: bridge
 
 volumes:
+  pg_data:
+  qdrant_data:
   rabbitmq_data:
