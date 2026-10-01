@@ -1,0 +1,13 @@
+stages:
+  - build
+
+Сброка образа:
+  stage: build
+  only:
+    refs:
+      - main
+  tags:
+    - CALL_CENTER_WORKER
+  script:
+#    - docker compose down
+    - docker compose up -d --build
