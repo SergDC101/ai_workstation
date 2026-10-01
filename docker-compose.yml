@@ -14,6 +14,14 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     restart: always
+    networks:
+      - ai_workstation_network
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
 
   postgres:
     container_name: ai_workstation_db
@@ -27,8 +35,13 @@ services:
       POSTGRES_DB: ai_workstation
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d bucket_tebe" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     networks:
-      - postgres
+      - ai_workstation_network
 
   pgadmin:
     container_name: ai_workstation_pgadmin
@@ -40,7 +53,7 @@ services:
     ports:
       - "5050:80"
     networks:
-      - postgres
+      - ai_workstation_network
 
   qdrant:
     image: qdrant/qdrant:v1.18
@@ -50,9 +63,51 @@ services:
       - "6333:6333"
     volumes:
       - ./qdrant_storage:/qdrant/storage
+    networks:
+      - ai_workstation_network
+    healthcheck:
+      test: [ "CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app:
+    restart: always
+    environment:
+      OLLAMA_URL: $OLLAMA_URL
+      YANDEX_URL: $YANDEX_URL
+      YANDEX_API_KEY: $YANDEX_API_KEY3
+      YANDEX_PROJECT_ID: $YANDEX_PROJECT_ID
+      QDRANT_HOST: $QDRANT_HOST
+      QDRANT_PORT: $QDRANT_PORT
+      AI_CHATWOOT: $AI_CHATWOOT
+      RABBITMQ_HOST: $RABBITMQ_HOST
+      RABBITMQ_PORT: $RABBITMQ_PORT
+      RABBITMQ_USERNAME: $RABBITMQ_USERNAME
+      RABBITMQ_PASSWORD: $RABBITMQ_PASSWORD
+      DB_HOST: $DB_HOST
+      DB_PORT: $DB_PORT
+      DB_NAME: $DB_NAME
+      DB_USER: $DB_USER
+      DB_PASS: $DB_PASS
+      SECRET_AUTH: $SECRET_AUTH
+    container_name: ai_workstation_back
+    command: [ "/docker/app.sh" ]
+    ports:
+      - "8064:8064"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ai_workstation_network
 
 networks:
-  postgres:
+  ai_workstation_network:
     driver: bridge
 
 volumes:

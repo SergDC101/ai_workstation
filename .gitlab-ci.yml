@@ -9,5 +9,5 @@ stages:
   tags:
     - CALL_CENTER_WORKER
   script:
-#    - docker compose down
+    - docker compose down
     - docker compose up -d --build
