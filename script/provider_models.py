@@ -133,6 +133,21 @@ async def add_provider_model_data():
                             )
                             """)
             )
+            await session.execute(
+                text("""
+                            INSERT INTO public.provider_model (provider_id, model_id, model_type)
+                            SELECT
+                                (SELECT uuid FROM provider WHERE name = 'Yandex'),
+                                (SELECT uuid FROM model WHERE name = 'text-embeddings-v2-doc'),
+                                'chat'
+                            WHERE NOT EXISTS (
+                                SELECT 1 FROM provider_model
+                                WHERE provider_id = (SELECT uuid FROM provider WHERE name = 'Yandex')
+                                AND model_id = (SELECT uuid FROM model WHERE name = 'text-embeddings-v2-doc')
+                                AND model_type = 'embedding'
+                            )
+                            """)
+            )
             await session.commit()
             print("Связи провайдеров с моделями успешно вставлены!")
         except Exception as e:

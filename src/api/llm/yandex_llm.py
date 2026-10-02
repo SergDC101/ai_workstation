@@ -97,6 +97,7 @@ class YandexProvider(BaseLLMProvider):
         }
 
         response = requests.post(self.embed_url, json=payload, headers=headers)
+        print(response.text)
         response.raise_for_status()
         data = response.json()
 

@@ -33,6 +33,7 @@ for router in all_routers:
 origins = [
     "http://localhost:5173",
     "http://192.168.100.103",
+    "http://localhost:8081"
 ]
 
 app.add_middleware(
