@@ -19,6 +19,7 @@ async def generate_answer(
         request: GenerateAnswerRequest,
 
 ):
+    print(request)
     """Отправка вопроса — ответ придёт асинхронно через polling"""
     await rabbitmq.publish(
         queue_name=QueueName.CLIENT_TO_AI.value,
