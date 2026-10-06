@@ -173,14 +173,15 @@ async def process_client_question(
             temperature=llm_params['temperature'],
             max_tokens=llm_params['max_tokens'],
             provider_name = llm_params['provider_name'],
-            mcp_tools=mcp_tools
+            mcp_tools=mcp_tools,
+            meta_data={"name": data['name'], "phone": data['phone']}
         )
 
     except Exception as e:
         return {
                 "status": "error",
                 "answer": f"Ошибка при генерации ответа: {str(e)}",
-                "data": None
+                "data": data
         }
 
     return {

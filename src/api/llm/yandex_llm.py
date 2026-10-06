@@ -194,9 +194,9 @@ class YandexProvider(BaseLLMProvider):
 
         # системный промпт с описанием tools
         base_system = self._build_prompt(system_prompt, context)
-        full_system_prompt = self._build_system_prompt_with_tools(base_system, tools)
+        full_system_prompt = self._build_system_prompt_with_tools(base_system, tools) + f"Meta-data: {kwargs['meta_data']}"
 
-        print("ПОЛНЫЙ ПРОМПТ:" + full_system_prompt)
+        print("ПОЛНЫЙ ПРОМПТ:" + full_system_prompt )
 
         total_tokens = 0
         last_raw: Dict[str, Any] = {}
