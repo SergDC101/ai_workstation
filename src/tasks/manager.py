@@ -8,6 +8,7 @@ from starlette import status
 from src.agent.models import agent
 from src.api.llm.llm_service import LLMService
 from src.api.qdrant import QdrantManager
+from src.client.models import client
 from src.database import get_async_session, async_session_maker
 from src.permission.models import source_agent, permission
 from src.provider.models import provider_model, provider, model, mcp_server, mcp_server_agent
@@ -17,6 +18,62 @@ from src.source.models import source
 llm = LLMService()
 manager = QdrantManager()
 session = async_session_maker()
+
+async def check_token(external_token, auth_token):
+
+    # 1. Приводим external_token к строке (в БД он хранится как String)
+    external_token = str(external_token)
+
+    if not external_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "status": "error",
+                "message": "external_token обязателен"
+            }
+        )
+
+    # 2. Находим клиента по auth_token
+    client_query = select(client).where(client.c.auth_token == auth_token)
+    client_result = await session.execute(client_query)
+    found_client = client_result.first()
+
+    if not found_client:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "status": "error",
+                "message": "Клиент с таким token не найден"
+            }
+        )
+
+    # 3. Находим permission по external_token и проверяем, что он принадлежит этому клиенту
+    permission_query = select(permission).where(
+        permission.c.external_token == external_token
+    )
+    permission_result = await session.execute(permission_query)
+    found_permission = permission_result.first()
+
+    if not found_permission:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "status": "error",
+                "message": "Разрешение с таким external_token не найдено"
+            }
+        )
+
+    # 4. Проверяем, что permission.client_id совпадает с найденным клиентом
+    if found_permission.client_id != found_client.uuid:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "status": "error",
+                "message": "external_token не принадлежит этому клиенту"
+            }
+        )
+
+
 
 async def process_client_question(
     external_token: UUID,
@@ -162,6 +219,8 @@ async def process_client_question(
         context = "\n\n---\n\n".join(context_parts)
     else:
         context = ""
+
+
     # 7. Вызов LLM с параметрами из базы
     try:
         llm_response = await llm.generate_response(
@@ -174,7 +233,7 @@ async def process_client_question(
             max_tokens=llm_params['max_tokens'],
             provider_name = llm_params['provider_name'],
             mcp_tools=mcp_tools,
-            meta_data={"name": data['name'], "phone": data['phone']}
+            meta_data=data
         )
 
     except Exception as e:

@@ -174,7 +174,7 @@ class OllamaProvider(BaseLLMProvider):
 
         # системный промпт с описанием tools
         base_system = self._build_prompt(system_prompt, context)
-        full_system_prompt = self._build_system_prompt_with_tools(base_system, tools)
+        full_system_prompt = self._build_system_prompt_with_tools(base_system, tools) + f"Meta-data: {kwargs['meta_data']}"
 
         working_history: List[Dict[str, str]] = list(history) if history else []
         working_history.append({"role": "user", "content": prompt})

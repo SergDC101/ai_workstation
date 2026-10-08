@@ -9,15 +9,17 @@ from starlette import status
 from src.agent.models import agent
 from src.api.ai_chatwoot import get_chatwoot_tokens, get_chatwoot_by_external_token, add_relation, add_workstation, \
     delete_relation, delete_workstation
+from src.client.models import client
 from src.permission.models import permission
 from src.permission.schemas import PermissionResponse, TokenWorkstationsResponse
 
 
 async def create_permission(
-        name: str,
-        agent_id: UUID,
-        session: AsyncSession,
-        chatwoot_token: str = None
+    name: str,
+    agent_id: UUID,
+    session: AsyncSession,
+    uuid_client: UUID = None,
+    chatwoot_token: str = None
 ):
     external_token = str(uuid4())
 
@@ -34,12 +36,50 @@ async def create_permission(
             }
         )
 
+    # Определяем client_id
+    client_id = None
+
+    if chatwoot_token:
+        # Принудительно ставим клиента с name='Chatwoot'
+        chatwoot_check = await session.execute(
+            select(client.c.uuid).where(client.c.name == "Chatwoot")
+        )
+        chatwoot_client = chatwoot_check.first()
+
+        if not chatwoot_client:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={
+                    "status": "error",
+                    "message": "Клиент с именем 'Chatwoot' не найден. "
+                               "Убедитесь, что add_chatwoot_client_data() выполнен."
+                }
+            )
+
+        client_id = chatwoot_client.uuid
+
+    elif uuid_client:
+        # Проверяем существование клиента
+        client_check = await session.execute(
+            select(client.c.uuid).where(client.c.uuid == uuid_client)
+        )
+        if not client_check.first():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={
+                    "status": "error",
+                    "message": f"Клиент с UUID {uuid_client} не найден"
+                }
+            )
+        client_id = uuid_client
+
     try:
         # Создаем запись
         stmt = insert(permission).values(
             agent_id=agent_id,
             external_token=external_token,
             name=name,
+            client_id=client_id,
             chatwoot_flag=True if chatwoot_token else False
         ).returning(permission)
 
@@ -57,6 +97,7 @@ async def create_permission(
             "message": "Разрешение успешно создано",
             "uuid": db_result.uuid,
             "agent_id": db_result.agent_id,
+            "client_id": db_result.client_id,
             "external_token": db_result.external_token,
             "date_create": db_result.date_create,
             "date_update": db_result.date_update
@@ -74,7 +115,7 @@ async def create_permission(
 
 
 async def get_permission_list(
-        session: AsyncSession,
+    session: AsyncSession,
 ):
     tokens = get_chatwoot_tokens()
     chatwoot_result = []
@@ -82,23 +123,42 @@ async def get_permission_list(
         token_dict = {
             'token_chatwoot': token['token_chatwoot'],
             'name': token['name'],
-            'available_workstations': [],
+
         }
+        query = (
+            select(
+                client.c.uuid,
+                client.c.name,
+            ).where(client.c.name == "Chatwoot")
+        )
+        result = await session.execute(query)
+        client_auth = result.mappings().first()
+
+        token_dict['client_uuid'] = client_auth['uuid']
+        token_dict['client_name'] = client_auth['name']
+
+        token_dict['available_workstations']= []
+
         if len(token['available_workstations']) > 0:
             for ws in token['available_workstations']:
                 ws_dict = dict(ws)  # копируем объект рабочей станции
 
-                # Ищем agent_id по external_token
+                # Ищем permission + client.name по external_token
                 query = (
-                    select(permission)
-                    .filter(permission.c.external_token == ws['external_token'])
+                    select(
+                        permission.c.agent_id,
+                    )
+                    .select_from(
+                        permission
+                        .outerjoin(client, permission.c.client_id == client.c.uuid)
+                    )
+                    .where(permission.c.external_token == ws['external_token'])
                 )
-                workstation = await session.execute(query)
-
-                workstation = workstation.first()
+                result = await session.execute(query)
+                workstation = result.mappings().first()
 
                 if workstation:
-                    ws_dict['agent_id'] = workstation.agent_id  # замените на нужное поле
+                    ws_dict['agent_id'] = workstation['agent_id']
 
                 token_dict['available_workstations'].append(ws_dict)
 
@@ -109,20 +169,28 @@ async def get_permission_list(
         select(
             permission.c.name,
             permission.c.agent_id,
-            permission.c.external_token
+            permission.c.external_token,
+            permission.c.client_id,
+            client.c.name.label('client_name'),
         )
-        .filter(permission.c.chatwoot_flag == False)
+        .select_from(
+            permission
+            .outerjoin(client, permission.c.client_id == client.c.uuid)
+        )
+        .where(permission.c.chatwoot_flag.is_(False))
     )
-    workstation = await session.execute(query)
+    result = await session.execute(query)
+    rows = result.mappings().all()
 
-    workstation = workstation.mappings().all()
-    for work in workstation:
+    for row in rows:
         other_result.append({
-            "name": work.name,
+            "name": row['name'],
+            "client_id": row['client_id'],
+            "client_name": row['client_name'],
             "available_workstations": [
                 {
-                    "agent_id": work.agent_id,
-                    "external_token": work.external_token
+                    "agent_id": row['agent_id'],
+                    "external_token": row['external_token'],
                 }
             ]
         })

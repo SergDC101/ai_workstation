@@ -16,6 +16,7 @@ import src.agent.models         # регистрирует agent
 import src.source.models        # регистрирует source, document
 import src.permission.models    # регистрирует permission, source_permission
 import src.auth.models          # регистрирует user
+import src.client.models          # регистрирует client
 from src.database import metadata
 
 # this is the Alembic Config object, which provides

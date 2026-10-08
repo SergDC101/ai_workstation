@@ -15,9 +15,17 @@ def delete_workstation(uuid: str):
     print(response.text)
 
 def get_chatwoot_tokens():
-    response = requests.get(AI_CHATWOOT + "chatwoot/")
-    print(response.text)
-    return response.json()
+    try:
+        response = requests.get(AI_CHATWOOT + "chatwoot/")
+        status = response.status_code
+        if status == 200:
+            return response.json()
+        else:
+            print(response.text)
+            return []
+    except Exception as e:
+        print(e)
+        return []
 
 def get_chatwoot_by_external_token(external_token: str):
     response = requests.get(AI_CHATWOOT + f"chatwoot/external/{external_token}")

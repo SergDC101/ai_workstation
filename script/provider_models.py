@@ -157,11 +157,36 @@ async def add_provider_model_data():
         finally:
             await session.close()
 
+async def add_chatwoot_client_data():
+    """Вставка клиента Chatwoot, если его ещё нет"""
+    async for session in get_async_session():
+        try:
+            await session.execute(
+                text("""
+                            INSERT INTO public.client (uuid, name, auth_token,private, date_create, date_update)
+                            SELECT
+                                gen_random_uuid(),
+                                'Chatwoot',
+                                gen_random_uuid(),
+                                True,
+                                NOW(),
+                                NOW()
+                            WHERE NOT EXISTS (
+                                SELECT 1 FROM client
+                                WHERE name = 'Chatwoot'
+                            )
+                            """)
+            )
+            await session.commit()
+        except Exception as e:
+            await session.rollback()
+            raise e
 
 async def main():
     await add_provider_data()
     await add_model_data()
     await add_provider_model_data()
+    await add_chatwoot_client_data()
 
 if __name__ == '__main__':
     asyncio.run(main())

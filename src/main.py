@@ -11,6 +11,7 @@ from src.permission.router import router as permission_router
 from src.tasks.handlers import lifespan
 from src.tasks.router import router as task_router
 from src.doc_converter.router import router as document_router
+from src.client.router import router as client_router
 
 
 app = FastAPI(title="Ai Workstation", lifespan=lifespan)
@@ -24,7 +25,8 @@ all_routers = [
     agent_router,
     permission_router,
     task_router,
-    document_router
+    document_router,
+    client_router
 ]
 
 for router in all_routers:
